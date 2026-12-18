@@ -9,7 +9,7 @@ actually be reported in the thesis instead of a single fold's point estimate.
 run.py calls this automatically as the last step of every cross-validation
 config (configs/*/cv*.yaml, step "aggregate"). Manual usage:
     python results/general-scripts/aggregate_cv_results.py \
-        --cv-root /checkpoints/final-models/unet-finetuned/cv \
+        --cv-root /checkpoints/final-models/unet-finetuned/cv/10-folds-holdout \
         --k-folds 10
 """
 

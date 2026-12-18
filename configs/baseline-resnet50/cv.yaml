@@ -12,14 +12,14 @@ description: >
 
 results: results/fundus-classifier/res-net-50/cv_results
 
-output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/fold${FOLD}
+output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-fold-hold-out/fold${FOLD}
 
 cross_validation:
   k_folds: 10
   params:
     split_prefix: drusen-fold${FOLD}
   aggregate:
-    cv_root: ${CHECKPOINT_ROOT}/baseline-resnet50/cv
+    cv_root: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-fold-hold-out
     checkpoint_subdir: best_checkpoint_resnet50
 
 steps:

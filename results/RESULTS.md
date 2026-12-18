@@ -24,7 +24,7 @@ tree; its logs live on the `drusen-mogon` branch.
 | `fundus-classifier/res-net-50/hold_out_results/training_log.log` | `baseline-resnet50/holdout.yaml` (`train`) | console output |
 | `fundus-classifier/res-net-50/hold_out_results/inference_result.json` | `baseline-resnet50/holdout.yaml` (`inference`) | `CR/baseline-resnet50/holdout/best_checkpoint_resnet50/inference_result.json` |
 | `fundus-classifier/res-net-50/cv_results/10_fold_cv_training_log.log` | `baseline-resnet50/cv.yaml` | console output |
-| `fundus-classifier/res-net-50/cv_results/10_fold_cv_summary.json` | `baseline-resnet50/cv.yaml` (`aggregate`) | `CR/baseline-resnet50/cv/cv_summary.json` |
+| `fundus-classifier/res-net-50/cv_results/10_fold_cv_summary.json` | `baseline-resnet50/cv.yaml` (`aggregate`) | `CR/baseline-resnet50/cv/10-fold-hold-out/cv_summary.json` |
 | **Diffusion classifier, fine-tuned** | | |
 | `fundus-unet/finetuned-model/hold_out_results/training_log.log`, `training_images/` | `unet-finetuned/holdout.yaml` (`finetune`) | console output, `CR/unet-finetuned/holdout/training_images/` |
 | `fundus-unet/finetuned-model/hold_out_results/inference_n51_log.log` | `unet-finetuned/holdout.yaml` (`inference_n51`) | console output |
@@ -32,14 +32,14 @@ tree; its logs live on the `drusen-mogon` branch.
 | `fundus-unet/finetuned-model/hold_out_results/uncertainty_results_n501/uncertainty_predictions.json` | `unet-finetuned/holdout_uncertainty.yaml` | `CR/unet-finetuned/holdout/uncertainty_results_n501/uncertainty_predictions.json` |
 | `fundus-unet/finetuned-model/hold_out_results/inference_images/sampling_steps_{S}/inference_images_cfg_{W}_t_{T}/` | `unet-finetuned/holdout_explain.yaml` (`explain_s{S}_cfg{W}_t{T}`) | `CR/unet-finetuned/holdout/explain/sampling_steps_{S}/inference_images_cfg_{W}_t_{T}/` |
 | `fundus-unet/finetuned-model/cv_results/10_fold_cv_training_log.log` | `unet-finetuned/cv.yaml` | console output |
-| `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n51.json` | `unet-finetuned/cv.yaml` (`aggregate`) | `CR/unet-finetuned/cv/cv_summary_n51.json` |
-| `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n501.json` | `unet-finetuned/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-finetuned/cv/cv_summary_n501.json` |
+| `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n51.json` | `unet-finetuned/cv.yaml` (`aggregate`) | `CR/unet-finetuned/cv/10-folds-holdout/cv_summary_n51.json` |
+| `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n501.json` | `unet-finetuned/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-finetuned/cv/10-folds-holdout/cv_summary_n501.json` |
 | **Diffusion classifier, from scratch** | | |
 | `fundus-unet/training-from-scratch/hold_out_results/training_log.log`, `training_images/` | `unet-scratch/holdout.yaml` (`train`) | console output, `CR/unet-scratch/holdout/training_images/` |
 | `fundus-unet/training-from-scratch/hold_out_results/inference_n51_log.log` | `unet-scratch/holdout.yaml` (`inference_n51`) | console output |
 | `fundus-unet/training-from-scratch/hold_out_results/results_inference_n501.json` | `unet-scratch/holdout.yaml` (`inference_n501`) | `CR/unet-scratch/holdout/inference_result_n501.json` |
 | `fundus-unet/training-from-scratch/cv_results/10_fold_cv_training_log.log` | `unet-scratch/cv.yaml` | console output |
-| `fundus-unet/training-from-scratch/cv_results/10_fold_cv_summary_n501.json` | `unet-scratch/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-scratch/cv/cv_summary_n501.json` |
+| `fundus-unet/training-from-scratch/cv_results/10_fold_cv_summary_n501.json` | `unet-scratch/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-scratch/cv/10-folds-holdout/cv_summary_n501.json` |
 
 Plots (`plots/`, `uncertainty_filtering.png`) are made afterwards from these files with the
 scripts listed below.
@@ -65,7 +65,7 @@ Recorded here so that the archive can be read correctly. None of these affects a
   for why this did not change the selected checkpoint.
 - **`checkpoint_folder` in training logs** is a path that training does not use (only
   inference/explain read it), so some logs show folder names of other experiments. The checkpoint
-  folders themselves were renamed when the configs were introduced (old → new table in
+  folders themselves were reorganised when the configs were introduced (old → new table in
   [configs/README.md, Section 4](../configs/README.md#4-checkpoint-layout)).
 - **N=51 cross-validation results** are only archived for the fine-tuned model
   (`10_fold_cv_summary_n51.json`); for the from-scratch model only the N=501 summary is archived.

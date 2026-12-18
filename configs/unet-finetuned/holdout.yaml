@@ -19,7 +19,7 @@ results: results/fundus-unet/finetuned-model/hold_out_results
 output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/holdout
 
 params:
-  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon
+  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint
 
 steps:
   - name: finetune

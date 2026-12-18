@@ -91,14 +91,14 @@ results: results/...              # where its archived results are (documentatio
 output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/holdout   # where this experiment's checkpoints/outputs go
 
 params:                           # parameters for ALL steps of this experiment
-  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon
+  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint
 
 cross_validation:                 # optional: run all steps once per fold
   k_folds: 10
   params:                         # per-fold parameters (${FOLD} = 0..k-1)
     split_prefix: drusen-fold${FOLD}
   aggregate:                      # after the last fold: mean ± std over all folds
-    cv_root: ${CHECKPOINT_ROOT}/unet-finetuned/cv
+    cv_root: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-holdout
     checkpoint_subdir: best_checkpoint
     summary_name: cv_summary_n51.json       # copy of cv_summary.json under this name
 
@@ -171,28 +171,52 @@ attempt). This is what keeps folds and experiments from overwriting each other.
 
 ## 4. Checkpoint layout
 
-All outputs live under `${CHECKPOINT_ROOT}` (in Docker: `/checkpoints/final-models`, i.e.
-`$CHECKPOINT_PATH/final-models` on the host):
+All checkpoints and run outputs live under `${CHECKPOINT_ROOT}` (in Docker:
+`/checkpoints/final-models`, i.e. `$CHECKPOINT_PATH/final-models` on the host). The configs
+read and write exactly these paths:
 
 ```text
 ${CHECKPOINT_ROOT}/
-├── pretrain-mogon/                       Phase-1 checkpoint (model.safetensors, model_1…, model_2…) — input of all fine-tuning
+├── pretrain-mogon/
+│   └── best_checkpoint/                  Phase-1 checkpoint (model.safetensors, model_1…, model_2…) — input of all fine-tuning
 ├── unet-finetuned/
 │   ├── holdout/
 │   │   ├── best_checkpoint/              evaluated by all unet-finetuned/holdout*.yaml
-│   │   ├── checkpoints/  training_images/
-│   │   ├── inference_result_n{N}.json
-│   │   ├── uncertainty_results_n501/
+│   │   ├── checkpoints/                  last training state (for resume)
+│   │   ├── training_images/              ┐
+│   │   ├── inference_result_n{N}.json    │
+│   │   ├── uncertainty_results_n501/     │ written by new runs
 │   │   ├── explain/sampling_steps_{S}/inference_images_cfg_{W}_t_{T}/{active,inactive}/
-│   │   └── run_manifest.jsonl
+│   │   └── run_manifest.jsonl            ┘
 │   └── cv/
-│       ├── fold{0..9}/{best_checkpoint,checkpoints,training_images,inference_result_n{N}.json,run_manifest.jsonl}
-│       └── cv_summary.json, cv_summary_n51.json, cv_summary_n501.json
-├── unet-scratch/      holdout/ and cv/ — same structure as unet-finetuned
+│       └── 10-folds-holdout/             the 10-fold CV reported in the thesis
+│           ├── fold{0..9}/
+│           │   ├── best_checkpoint/      incl. inference_result.json of the last evaluation
+│           │   └── checkpoints/, training_images/, inference_result_n{N}.json, run_manifest.jsonl   (new runs)
+│           └── cv_summary.json, cv_summary_n51.json, cv_summary_n501.json
+├── unet-scratch/                         same structure as unet-finetuned (cv/10-folds-holdout/)
 └── baseline-resnet50/
-    ├── holdout/{best_checkpoint_resnet50,checkpoint_resnet50}/
-    └── cv/fold{0..9}/…, cv_summary.json
+    ├── holdout/
+    │   ├── best_checkpoint_resnet50/
+    │   └── checkpoint_resnet50/
+    └── cv/
+        └── 10-fold-hold-out/
+            ├── fold{0..9}/best_checkpoint_resnet50/
+            └── cv_summary.json
 ```
+
+The CV folder names (`10-folds-holdout` for the UNets, `10-fold-hold-out` for the baseline)
+are the names the archived runs used; they are kept so that the paths in the logs under
+`results/` still point at the same checkpoints. "10 folds, hold-out" refers to the fact that
+the folds are drawn from exactly the image pool of the hold-out split (see
+[SPLITS.md](../dataset/splits/SPLITS.md)).
+
+**What the archived checkpoints contain.** For the runs the thesis reports, only what is
+needed for evaluation was kept: per fold the `best_checkpoint` (no intermediate training
+state or training images), per hold-out run `best_checkpoint` and the last training state.
+The results, logs and images of these runs are archived in `results/`
+([RESULTS.md](../results/RESULTS.md)). Folders marked "new runs" above are created when an
+experiment is run again.
 
 **Published checkpoints.** The hold-out checkpoints are available via the link in the
 [README](../README.md#model-checkpoints). Unpack them so that the checkpoint files
@@ -200,25 +224,29 @@ ${CHECKPOINT_ROOT}/
 
 | Archive | Directory |
 |---|---|
-| `pretrained_best_checkpoint.zip` | `${CHECKPOINT_ROOT}/pretrain-mogon/` |
+| `pretrained_best_checkpoint.zip` | `${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint/` |
 | `finetuned_best_checkpoint.zip` | `${CHECKPOINT_ROOT}/unet-finetuned/holdout/best_checkpoint/` |
 | `from_scratch_best_checkpoint.zip` | `${CHECKPOINT_ROOT}/unet-scratch/holdout/best_checkpoint/` |
 | `resnet50_baseline_best_checkpoint.zip` | `${CHECKPOINT_ROOT}/baseline-resnet50/holdout/best_checkpoint_resnet50/` |
 
-**Paths used by the original runs.** Before the configs existed, the checkpoint folders had
-grown different names over time. The logs under `results/` record these paths (relative to
-`/checkpoints/final-models`); to evaluate existing checkpoints with the configs, move them
-once to the new layout:
+**Reorganisation of the checkpoint folders.** Before the configs existed, the checkpoint
+folders had grown different names over time; the logs under `results/` still record these
+paths (relative to `/checkpoints/final-models`). When the configs were introduced, the
+checkpoints were moved once into the layout above:
 
-| Path in the original runs | New path |
+| Path in the original runs (logs) | Path now |
 |---|---|
-| `drusen-unet/new-run/pretrain/pretrain-mogon` (CV runs); the hold-out fine-tuning log records the relative path `checkpoints/final-models/drusen-unet/pretrain-mogon` | `pretrain-mogon` |
+| `drusen-unet/new-run/pretrain/pretrain-mogon` (CV runs); the hold-out fine-tuning log records the relative path `checkpoints/final-models/drusen-unet/pretrain-mogon` | `pretrain-mogon/best_checkpoint` |
 | `drusen-unet/new-finetune/best_checkpoint` | `unet-finetuned/holdout/best_checkpoint` |
-| `drusen-unet/new-run/finetuning/cv/10-folds-holdout/fold{i}` | `unet-finetuned/cv/fold{i}` |
+| `drusen-unet/new-run/finetuning/cv/10-folds-holdout/fold{i}` | `unet-finetuned/cv/10-folds-holdout/fold{i}` |
 | `drusen-unet/new-from-scratch/best_checkpoint` | `unet-scratch/holdout/best_checkpoint` |
-| `drusen-unet/new-from-scratch/cv/10-folds-holdout/fold{i}` | `unet-scratch/cv/fold{i}` |
+| `drusen-unet/new-from-scratch/cv/10-folds-holdout/fold{i}` | `unet-scratch/cv/10-folds-holdout/fold{i}` |
 | `fundus-classifier/best_checkpoint_resnet50` | `baseline-resnet50/holdout/best_checkpoint_resnet50` |
-| `fundus-classifier/cv/fold{i}` | `baseline-resnet50/cv/fold{i}` |
+| `fundus-classifier/cv/fold{i}` | `baseline-resnet50/cv/10-fold-hold-out/fold{i}` |
+
+An earlier 10-fold CV of both UNet variants (folder `cv/10-folds`), which is not part of the
+reported results and has no archived results in `results/`, was deleted during the
+reorganisation.
 
 These paths only tell the scripts where to read and write checkpoints. They are not part of
 the model or training configuration and do not influence any result.

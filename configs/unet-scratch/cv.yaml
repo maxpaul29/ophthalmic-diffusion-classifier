@@ -15,14 +15,14 @@ description: >
 
 results: results/fundus-unet/training-from-scratch/cv_results  # 10_fold_cv_training_log.log
 
-output_dir: ${CHECKPOINT_ROOT}/unet-scratch/cv/fold${FOLD}
+output_dir: ${CHECKPOINT_ROOT}/unet-scratch/cv/10-folds-holdout/fold${FOLD}
 
 cross_validation:
   k_folds: 10
   params:
     split_prefix: drusen-fold${FOLD}
   aggregate:
-    cv_root: ${CHECKPOINT_ROOT}/unet-scratch/cv
+    cv_root: ${CHECKPOINT_ROOT}/unet-scratch/cv/10-folds-holdout
     checkpoint_subdir: best_checkpoint
     summary_name: cv_summary_n51.json
 
