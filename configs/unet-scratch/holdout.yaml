@@ -1,0 +1,39 @@
+# Diffusion classifier trained from scratch (no pretraining) — fixed hold-out split.
+#
+#   python run.py configs/unet-scratch/holdout.yaml
+
+extends: ../base/unet.yaml
+
+description: >
+  The UNet diffusion classifier is trained from random initialisation for 700 epochs
+  (lr 1e-4) directly on the fixed hold-out split (dataset/splits/drusen-{train,valid,test}.csv).
+  The best checkpoint (validation F1) is evaluated on the hold-out test set with N=51
+  and N=501 evaluations per class.
+
+results: results/fundus-unet/training-from-scratch/hold_out_results
+
+output_dir: ${CHECKPOINT_ROOT}/unet-scratch/holdout
+
+steps:
+  - name: train
+    script: train
+    params:
+      num_epochs: 700               # the hold-out run used 700 epochs (see its training_log.log); the CV runs use 500
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoints", to: "${OUTPUT_DIR}/checkpoints"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint", to: "${OUTPUT_DIR}/best_checkpoint"}
+      - {from: "${EXPERIMENT_PATH}/training_images", to: "${OUTPUT_DIR}/training_images"}
+
+  - name: inference_n51
+    script: inference
+    params:
+      evaluation_per_stage: [51]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}
+
+  - name: inference_n501
+    script: inference
+    params:
+      evaluation_per_stage: [501]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}

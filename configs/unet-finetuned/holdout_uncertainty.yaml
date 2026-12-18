@@ -1,0 +1,25 @@
+# Uncertainty estimation — fine-tuned model, hold-out test set.
+#
+#   python run.py configs/unet-finetuned/holdout_uncertainty.yaml
+#
+# Requires the checkpoint of configs/unet-finetuned/holdout.yaml.
+# The filtering plot is made afterwards with
+# results/general-plot-scripts/plot_uncertainty_filtering.py.
+
+extends: holdout.yaml
+
+description: >
+  Evaluates the fine-tuned hold-out checkpoint with N=501 evaluations per class and
+  records, per test image, the Bernoulli variance p(1-p) of the majority vote
+  (Favero et al.) as uncertainty (uncertainty_predictions.json).
+
+results: results/fundus-unet/finetuned-model/hold_out_results/uncertainty_results_n501
+
+steps:
+  - name: inference_n501_uncertainty
+    script: inference
+    params:
+      evaluation_per_stage: [501]
+      uncertainty_estimation: true
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/uncertainty_predictions.json", to: "${OUTPUT_DIR}/uncertainty_results_n501/uncertainty_predictions.json", mode: copy}

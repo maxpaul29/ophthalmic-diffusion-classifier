@@ -6,9 +6,15 @@ services:
     runtime: nvidia
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
+      # Paths inside the container, used by run.py (see configs/README.md).
       - PROJECT_ROOT=/workspace
-      - DATA_PATH=${DATA_PATH:-/data}
-      - CHECKPOINT_PATH=${CHECKPOINT_PATH:-/checkpoints}
+      - DATA_ROOT=/data
+      - CHECKPOINT_ROOT=/checkpoints/final-models
+      # Which experiment to run: one YAML file from configs/, plus optional
+      # run.py options (e.g. RUN_ARGS=--start-fold 4). Set them in .env or
+      # on the command line: EXPERIMENT=configs/unet-finetuned/cv.yaml docker compose up -d
+      - EXPERIMENT=${EXPERIMENT:-}
+      - RUN_ARGS=${RUN_ARGS:-}
       # Email notification on completion (see notify_email.py). Set these in
       # your .env file; if SMTP_USER/SMTP_PASSWORD are left unset, the
       # notification step is skipped without failing the run.
@@ -17,15 +23,14 @@ services:
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - NOTIFY_EMAIL_TO=${NOTIFY_EMAIL_TO:-}
-      # What to run (MODEL/FUNCTION/DATA/CROSS_VALIDATION/K_FOLDS/...) is not
-      # configured here. Edit the corresponding default values directly in
-      # scripts/run.sh and scripts/unet/fundus-unet.sh instead — see docker.md.
+      # All experiment parameters live in the experiment's YAML file under
+      # configs/ — nothing about an experiment is configured here.
     volumes:
       - .:/workspace
       - ${DATA_PATH:-./dataset/data}:/data
       - ${CHECKPOINT_PATH:-./checkpoints}:/checkpoints
     working_dir: /workspace
-    # without notification: command: bash scripts/run.sh
+    # without notification: command: bash -c 'python3 run.py "$$EXPERIMENT" $$RUN_ARGS'
     command: bash scripts/entrypoint_with_notify.sh
     stdin_open: true
     tty: true

@@ -1,60 +1,29 @@
-export PROJECT_ROOT="/workspace"                  # Path to diffusion-classifier repository
-export DATA_ROOT="/data"                    # Path to the data directory containing chexpert and mel_isic_balanced
-export INFERENCE_CHECKPOINT_FOLDER="/checkpoints/final-models"  # Checkpoint folder for inference
+# Launcher for the experiments of the ORIGINAL Favero et al. framework
+# (CheXpert / ISIC; UNet, DiT, Stable Diffusion, baselines) — kept as in the
+# upstream repository. The Drusen experiments of this project do NOT use this
+# script: they are started with `python run.py configs/<experiment>.yaml`
+# (see configs/README.md).
 
-export COMET_PROJECT_NAME="diffusion-classifier"
+export PROJECT_ROOT=""                  # Path to diffusion-classifier repository
+export DATA_ROOT=""                    # Path to the data directory containing chexpert and mel_isic_balanced  
+export INFERENCE_CHECKPOINT_FOLDER=""  # Checkpoint folder for inference
+
+export COMET_PROJECT_NAME="diffusion-classifier"  
 export COMET_WORKSPACE=""
 export COMET_API_KEY=""
-export COMET_EXPERIMENT_NAME=""
+export COMET_EXPERIMENT_NAME=""         
 export USE_COMET=0
 
-# ${VAR:-default} so a value already exported by a calling script (e.g.
-# a cross-validation script below setting MODEL/FUNCTION/FOLD before
-# re-invoking this same run.sh once per fold) is respected instead of being
-# unconditionally clobbered back to these defaults. Edit the default value
-# directly (the part after ":-") to change what a container run does.
-export MODEL="${MODEL:-unet}"                           # "baseline", "unet", "dit", "sd"
-export FUNCTION="${FUNCTION:-train}"                        # "train", "inference", "explain", "finetune" (only supported for funuds-unet)
-export DATA="${DATA:-fundus}"                            # "chexpert", "isic", "fundus"
+export MODEL="unet"                           # "baseline", "unet", "dit", "sd"
+export FUNCTION="train"                        # "train", "inference", "explain"
+export DATA="chexpert"                            # "chexpert", "isic"
 
 # For the baseline
-export BACKBONE="${BACKBONE:-resnet}"                   # (str) Backbone for the classifier ('resnet' or 'efficientnet', 'vit', 'swin')
-export VARIANT="${VARIANT:-resnet50}"               # (str) Variant of the backbone ('resnet18', 'resnet50', 'efficientnet_b0', 'efficientnet_b4', 'swin_base_patch4_window7_224', 'vit_base_patch16_224', 'vit_small_patch16_224')
+export BACKBONE="efficientnet"                   # (str) Backbone for the classifier ('resnet' or 'efficientnet', 'vit', 'swin')
+export VARIANT="efficientnet_b0"               # (str) Variant of the backbone ('resnet18', 'resnet50', 'efficientnet_b0', 'efficientnet_b4', 'swin_base_patch4_window7_224', 'vit_base_patch16_224', 'vit_small_patch16_224')
 
 
 export SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-# Cross-validation: set CROSS_VALIDATION=1 above to run the k-fold CV
-# orchestration script matching the selected MODEL/FUNCTION instead of the
-# normal single-run workflow below. CROSS_VALIDATION=0 leaves everything
-# unchanged.
-export CROSS_VALIDATION="${CROSS_VALIDATION:-0}"
-if [[ "$CROSS_VALIDATION" == "1" ]]; then
-    # The orchestration scripts below call "bash scripts/run.sh" once per fold
-    # for the actual train/inference run. Reset CROSS_VALIDATION=0 first, so
-    # that inherited-environment re-entry into run.sh takes the normal
-    # single-run path instead of re-triggering this dispatch (which would
-    # otherwise restart the whole CV script from fold 0 on every fold, forever).
-    export CROSS_VALIDATION=0
-    export K_FOLDS="${K_FOLDS:-10}"
-    export START_FOLD="${START_FOLD:-0}"
-    if [[ "$MODEL" == "baseline" && "$DATA" == "fundus" ]]; then
-        bash "$SCRIPTS_DIR/cross-validation/run_baseline_cv.sh"
-        exit $?
-    elif [[ "$MODEL" == "unet" && "$DATA" == "fundus" && "$FUNCTION" == "finetune" ]]; then
-        export PRETRAIN_CHECKPOINT="${PRETRAIN_CHECKPOINT:-/checkpoints/final-models/drusen-unet/pretrain-mogon}"
-        bash "$SCRIPTS_DIR/cross-validation/run_drusen_cv.sh"
-        exit $?
-    elif [[ "$MODEL" == "unet" && "$DATA" == "fundus" && "$FUNCTION" == "train" ]]; then
-        bash "$SCRIPTS_DIR/cross-validation/run_drusen_scratch_cv.sh"
-        exit $?
-    else
-        echo "Error: CROSS_VALIDATION=1 is only supported for MODEL=baseline (DATA=fundus)," \
-             "or MODEL=unet DATA=fundus with FUNCTION=finetune (pretrained) or FUNCTION=train (from scratch)." \
-             "Got MODEL=$MODEL DATA=$DATA FUNCTION=$FUNCTION."
-        exit 1
-    fi
-fi
 
 # Baseline classifier
 if [[ "$MODEL" == "baseline" ]]; then
@@ -70,13 +39,9 @@ if [[ "$MODEL" == "baseline" ]]; then
     fi
 fi
 
-# UNet model (supports training, finetuning, inference, explain)
+# UNet model (supports training, inference, explain)
 if [[ "$MODEL" == "unet" ]]; then
-    if [[ "$FUNCTION" == "train" || "$FUNCTION" == "finetune" || "$FUNCTION" == "inference" || "$FUNCTION" == "explain" ]]; then
-        if [[ "$FUNCTION" == "finetune" && "$DATA" != "fundus" ]]; then
-            echo "Error: Finetuning is only supported for the fundus dataset with the UNet model"
-            exit 1
-        fi
+    if [[ "$FUNCTION" == "train" || "$FUNCTION" == "inference" || "$FUNCTION" == "explain" ]]; then
         SCRIPT_PATH="$SCRIPTS_DIR/unet/${DATA}-unet.sh"
         if [[ -f "$SCRIPT_PATH" ]]; then
             source "$SCRIPT_PATH"

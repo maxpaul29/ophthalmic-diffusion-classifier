@@ -1,0 +1,24 @@
+# Baseline ResNet50 — fixed hold-out split.
+#
+#   python run.py configs/baseline-resnet50/holdout.yaml
+
+extends: ../base/baseline.yaml
+
+description: >
+  Discriminative baseline: ResNet50 initialised with ImageNet weights, trained on the
+  fixed hold-out split (dataset/splits/drusen-{train,valid,test}.csv) for 100 epochs
+  and evaluated on the hold-out test set (10 Drusen / 10 non-Drusen).
+
+results: results/fundus-classifier/res-net-50/hold_out_results
+
+output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/holdout
+
+steps:
+  - name: train
+    script: train
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoint_resnet50", to: "${OUTPUT_DIR}/checkpoint_resnet50"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint_resnet50", to: "${OUTPUT_DIR}/best_checkpoint_resnet50"}
+
+  - name: inference
+    script: inference               # writes ${OUTPUT_DIR}/best_checkpoint_resnet50/inference_result.json

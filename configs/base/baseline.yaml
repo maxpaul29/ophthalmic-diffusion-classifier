@@ -1,0 +1,40 @@
+# Shared parameters of the discriminative baseline (ResNet50, ImageNet-pretrained).
+#
+# Not run directly — configs/baseline-resnet50/*.yaml extend this one. `params`
+# is passed 1:1 as the CONFIG JSON to experiments/fundus-classifier/{train,inference}.py.
+# The values are exactly those of the former
+# scripts/baseline-classifier/fundus-classifier.sh (key order included), and match
+# the configurations printed in the training logs under results/fundus-classifier/.
+
+params:
+  resume: 0
+  project_root: ${PROJECT_ROOT}
+  experiment_dir: /experiments/fundus-classifier
+  data_path: ${DATA_ROOT}           # split CSV image paths are relative to this
+  image_size: 256
+  image_channels: 3
+  batch_size: 64
+  num_epochs: 100
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0001
+  weight_decay: 0.001
+  lr_warmup_steps: 20
+  evaluation_batches: 80
+  mixed_precision: fp16
+  num_workers: 24
+  classes: 2
+  seed: 42
+
+  # Experiment tracking — overridden from the environment (USE_COMET, COMET_*), never stored here
+  use_comet: 0
+  comet_project_name: diffusion-classifier
+  comet_workspace: ""
+  comet_experiment_name: ""
+  comet_api_key: ""
+
+  variant: resnet50                 # checkpoints are written as (best_)checkpoint_resnet50
+  eval_period: 1
+  pretrained: true                  # ImageNet weights
+  backbone: resnet
+  split_prefix: drusen              # reads dataset/splits/{split_prefix}-{train,valid,test}.csv
+  checkpoint_folder: ${OUTPUT_DIR}/best_checkpoint_resnet50   # read by inference.py; inference_result.json is written here

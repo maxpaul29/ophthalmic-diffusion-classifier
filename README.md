@@ -28,6 +28,7 @@ Starting from the original two-dataset (CheXpert/ISIC) framework, this thesis:
 - **Adds an uncertainty quantification analysis**: the diffusion classifier's Monte Carlo majority vote is used to derive a per-sample uncertainty estimate, and accuracy is reported as a function of how much of the most uncertain data is filtered out — reproducing an analysis from Favero et al. on this new task.
 - **Adds an AUC metric** and continuous-score support throughout the classification pipeline.
 - **Provides a fully Dockerized, reproducible execution environment** for the clinical workstation, including unattended (detached) execution with e-mail progress notifications.
+- **Defines every experiment as one config file** (`configs/`), started with a single `python run.py <config>` command and verified against the configurations recorded in the archived result logs.
 - **Splits the work across two Git branches** for two different compute environments (see below), since large-scale pretraining and clinical fine-tuning happened on different infrastructure with different constraints.
 
 Every one of these changes is documented in detail — see [Documentation map](#documentation-map) below for where.
@@ -63,7 +64,7 @@ The `main` branch is an unmodified fork of the original Favero et al. framework,
 
 These are **not** two independent copies of the framework — they are two consecutive stages of one pipeline, kept on separate branches because they use different Python versions, dependencies, and execution environments (no Docker on the HPC side; SLURM job scripts instead of `docker compose`). See [CHANGELOG.md, Section 5](CHANGELOG.md#5-branch-relationship) for the full rationale.
 
-**If you are trying to reproduce the thesis results, you want the `drusen` branch** — it contains everything needed to fine-tune the (already-pretrained) diffusion model, train it from scratch for comparison, train the baseline, run cross-validation for all three, and reproduce the uncertainty analysis, all via Docker.
+**If you are trying to reproduce the thesis results, you want the `drusen` branch** — it contains everything needed to fine-tune the (already-pretrained) diffusion model, train it from scratch for comparison, train the baseline, run cross-validation for all three, and reproduce the uncertainty analysis and the counterfactuals — each as one config file in [`configs/`](configs/README.md), run in Docker.
 
 ---
 
@@ -76,6 +77,8 @@ separately due to their file size.
 Access to the checkpoints is provided via Google Drive:
 **[Model Checkpoints](https://drive.google.com/drive/folders/1PqefvYJNePQY6H5P_XEfv-k1EdAoyMdY?usp=sharing)**
 
+Where to unpack each archive so the experiment configs find it is listed in [configs/README.md, Section 4](configs/README.md#4-checkpoint-layout).
+
 ---
 
 ## Documentation map
@@ -85,41 +88,56 @@ Each concern has exactly one authoritative document:
 | Document | Covers |
 |---|---|
 | **README.md** (this file) | High-level overview, what the project does, where to find everything else |
-| [**DOCKER.md**](DOCKER.md) | Complete setup, configuration, and command reference for running anything in this repo (training, fine-tuning, inference, explanation, all cross-validation variants) via Docker on the clinical PC |
+| [**configs/README.md**](configs/README.md) | Every experiment as one config file: list of experiments and the results they produced, config format, `run.py` options, checkpoint layout, verification against the result logs |
+| [**DOCKER.md**](DOCKER.md) | Setup of the Docker environment on the clinical PC and how to start an experiment in it (detached, with e-mail notifications) |
 | [**CHANGELOG.md**](CHANGELOG.md) | Exhaustive, line-by-line record of every modification relative to the original Favero et al. framework, organized by branch/topic — the primary reference for *what was changed and why* |
 | [**dataset/splits/SPLITS.md**](dataset/splits/SPLITS.md) | What each dataset split CSV contains, how it was generated, and which script produced it |
-| [**results/RESULTS.md**](results/RESULTS.md) | Layout of the `results/` directory: logs, plots, and metrics for every experiment (baseline, fine-tuned, from-scratch, single-run and cross-validated) |
+| [**results/RESULTS.md**](results/RESULTS.md) | Layout of the `results/` directory: logs, plots, and metrics for every experiment, and which config produced each of them |
 
-**If you only read one other document, read `DOCKER.md`** — it is the practical entry point for actually running anything.
+**If you only read one other document, read `configs/README.md`** — it is the practical entry point for running and reproducing any experiment.
 
 ---
 
-## Quick start
+## Running an experiment
 
-Everything runs in Docker on the clinical PC (`drusen` branch). Full details, prerequisites, and the complete command reference are in [DOCKER.md](DOCKER.md); in short:
+Every experiment is **one YAML file in [`configs/`](configs/README.md)** and is started with **one command**:
 
 ```bash
-docker compose build      # once
-docker compose up -d      # runs whatever is currently configured in scripts/run.sh
-docker compose logs -f    # follow progress
+python run.py configs/unet-finetuned/cv.yaml             # run it
+python run.py configs/unet-finetuned/cv.yaml --dry-run   # show every step's full configuration, run nothing
 ```
 
-**What runs is configured by editing two files directly** — `scripts/run.sh` (model/task/cross-validation selection) and `scripts/unet/fundus-unet.sh` (diffusion-classifier-specific settings). This keeps configuration in exactly one place per concern. A few examples (see [DOCKER.md, Section 5](DOCKER.md#5-what-each-configuration-runs) for the complete list, including cross-validation, resuming, and advanced options):
+The config contains all parameters of the experiment (shared values come from `configs/base/`), its steps (e.g. fine-tune → evaluate, per fold for cross-validation) and where its outputs go. `run.py` passes them to the unchanged training/inference scripts in `experiments/`.
 
-| Goal | Set in `scripts/run.sh` |
-|---|---|
-| Fine-tune the diffusion classifier (single run) | `MODEL=unet`, `FUNCTION=finetune`, `CROSS_VALIDATION=0` |
-| Train the diffusion classifier from scratch (single run) | `MODEL=unet`, `FUNCTION=train`, `CROSS_VALIDATION=0` |
-| Train the ResNet50 baseline (single run) | `MODEL=baseline`, `FUNCTION=train`, `CROSS_VALIDATION=0` |
-| 10-fold cross-validation for any of the above | as above, plus `CROSS_VALIDATION=1` |
-| Generate counterfactual explanations | `MODEL=unet`, `FUNCTION=explain`, `CROSS_VALIDATION=0` |
+| Experiment | Config | Results |
+|---|---|---|
+| Diffusion classifier, fine-tuned from MOGON pretraining — 10-fold CV (N=51 / N=501) | `unet-finetuned/cv.yaml`, `unet-finetuned/cv_eval_n501.yaml` | `results/fundus-unet/finetuned-model/cv_results/` |
+| Diffusion classifier, from scratch — 10-fold CV (N=51 / N=501) | `unet-scratch/cv.yaml`, `unet-scratch/cv_eval_n501.yaml` | `results/fundus-unet/training-from-scratch/cv_results/` |
+| ResNet50 baseline — 10-fold CV | `baseline-resnet50/cv.yaml` | `results/fundus-classifier/res-net-50/cv_results/` |
+| Fine-tuned / from-scratch / ResNet50 — hold-out split | `unet-finetuned/holdout.yaml`, `unet-scratch/holdout.yaml`, `baseline-resnet50/holdout.yaml` | `…/hold_out_results/` |
+| Accuracy vs. number of Monte-Carlo evaluations N | `unet-finetuned/holdout_sampling_sweep.yaml` | `results/fundus-unet/finetuned-model/hold_out_results/` |
+| Uncertainty estimation | `unet-finetuned/holdout_uncertainty.yaml` | `…/hold_out_results/uncertainty_results_n501/` |
+| Counterfactual explanations | `unet-finetuned/holdout_explain.yaml` | `…/hold_out_results/inference_images/` |
+
+The full list with steps, the order to run them in, the checkpoint layout and the published checkpoints is in [configs/README.md](configs/README.md).
+
+On the clinical PC everything runs in Docker ([DOCKER.md](DOCKER.md)):
+
+```bash
+docker compose build                                                  # once
+EXPERIMENT=configs/unet-finetuned/cv.yaml docker compose up -d        # detached, with e-mail notifications
+docker compose logs -f                                                # follow progress
+```
 
 ---
 
 ## Reproducibility
 
+- **One config per experiment**: all parameters of a run are in its file in [`configs/`](configs/README.md); nothing is configured by editing scripts or environment variables (apart from machine-specific paths and tracking credentials). Each run writes a manifest (`run_manifest.jsonl`) with the git commit and the exact configuration of every step next to its checkpoints.
+- **Configs verified against the archived runs**: the configuration printed in every training log in `results/` is identical to what the matching config produces — `python scripts/check_configs_against_logs.py` checks this (see [configs/README.md](configs/README.md#verification)).
 - **Environment**: pinned via Docker (`Dockerfile`, `docker-compose.yml`) — Python 3.11.11, CUDA 12.4, all dependencies in `requirements.txt`. No manual environment setup is needed on the clinical PC; see [DOCKER.md](DOCKER.md).
 - **Data & checkpoints stay local**: mounted as Docker volumes, never copied into the image — see [DOCKER.md, Section 6](DOCKER.md#6-notes).
+- **Fixed seed**: every run uses `seed: 42` (set in `configs/base/`).
 - **Deterministic splits**: all dataset splits (hold-out split and 10-fold cross-validation) are generated by versioned scripts in `dataset/splits/`, documented in [SPLITS.md](dataset/splits/SPLITS.md) — re-running a split script with the same input reproduces the same CSVs.
 - **Cross-validation everywhere it matters**: fine-tuning, from-scratch training, and the baseline are all evaluated via the same 10-fold procedure over the hold-out split's exact image pool, reported as mean ± standard deviation rather than a single train/valid/test split, given the small size of the private Drusen dataset (111 original images).
 

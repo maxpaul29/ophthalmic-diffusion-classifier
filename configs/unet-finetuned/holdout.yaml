@@ -1,0 +1,41 @@
+# Diffusion classifier, fine-tuned from the MOGON pretraining — fixed hold-out split.
+#
+#   python run.py configs/unet-finetuned/holdout.yaml
+#
+# The other unet-finetuned/holdout_*.yaml configs evaluate the checkpoint this
+# experiment produces (they extend this file, so they read the same output_dir).
+
+extends: ../base/unet.yaml
+
+description: >
+  Two-stage training: the UNet diffusion classifier is initialised with the Phase-1
+  checkpoint (unconditioned pretraining on ~400k public fundus images, branch
+  drusen-mogon) and fine-tuned for 500 epochs (lr 1e-5) on the fixed hold-out split
+  (dataset/splits/drusen-{train,valid,test}.csv). The best checkpoint (validation F1)
+  is then evaluated on the hold-out test set with N=51 evaluations per class.
+
+results: results/fundus-unet/finetuned-model/hold_out_results
+
+output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/holdout
+
+params:
+  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon
+
+steps:
+  - name: finetune
+    script: finetune
+    params:
+      learning_rate: 0.00001
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoints", to: "${OUTPUT_DIR}/checkpoints"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint", to: "${OUTPUT_DIR}/best_checkpoint"}
+      - {from: "${EXPERIMENT_PATH}/training_images", to: "${OUTPUT_DIR}/training_images"}
+
+  - name: inference_n51
+    script: inference
+    # inference.py only builds an optimizer to restore the checkpoint state; it keeps
+    # the base learning_rate (1e-4) exactly as the original pipeline did — no effect on results.
+    params:
+      evaluation_per_stage: [51]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}

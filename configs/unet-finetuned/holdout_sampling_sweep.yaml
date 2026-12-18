@@ -1,0 +1,60 @@
+# Accuracy vs. number of Monte-Carlo evaluations N — fine-tuned model, hold-out test set.
+#
+#   python run.py configs/unet-finetuned/holdout_sampling_sweep.yaml
+#
+# Requires the checkpoint of configs/unet-finetuned/holdout.yaml.
+
+extends: holdout.yaml
+
+description: >
+  Evaluates the fine-tuned hold-out checkpoint on the hold-out test set with
+  N = 1, 3, 5, 11, 25, 51, 101, 251 and 501 evaluations per class (majority voting).
+  Each run's metrics are kept as inference_result_n{N}.json.
+
+results: results/fundus-unet/finetuned-model/hold_out_results    # inference_result_n*.json, plots/accuracy_vs_steps.png
+
+steps:
+  - name: inference_n1
+    script: inference
+    params: {evaluation_per_stage: [1]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n1.json", mode: copy}]
+
+  - name: inference_n3
+    script: inference
+    params: {evaluation_per_stage: [3]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n3.json", mode: copy}]
+
+  - name: inference_n5
+    script: inference
+    params: {evaluation_per_stage: [5]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n5.json", mode: copy}]
+
+  - name: inference_n11
+    script: inference
+    params: {evaluation_per_stage: [11]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n11.json", mode: copy}]
+
+  - name: inference_n25
+    script: inference
+    params: {evaluation_per_stage: [25]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n25.json", mode: copy}]
+
+  - name: inference_n51
+    script: inference
+    params: {evaluation_per_stage: [51]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}]
+
+  - name: inference_n101
+    script: inference
+    params: {evaluation_per_stage: [101]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n101.json", mode: copy}]
+
+  - name: inference_n251
+    script: inference
+    params: {evaluation_per_stage: [251]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n251.json", mode: copy}]
+
+  - name: inference_n501
+    script: inference
+    params: {evaluation_per_stage: [501]}
+    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}]

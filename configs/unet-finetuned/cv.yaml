@@ -1,0 +1,47 @@
+# Diffusion classifier, fine-tuned from the MOGON pretraining — 10-fold cross-validation.
+#
+#   python run.py configs/unet-finetuned/cv.yaml
+#   python run.py configs/unet-finetuned/cv.yaml --start-fold 4    # resume
+#
+# Evaluation with N=501 on the same fold checkpoints: configs/unet-finetuned/cv_eval_n501.yaml
+
+extends: ../base/unet.yaml
+
+description: >
+  Per fold: fine-tune the Phase-1 MOGON checkpoint for 500 epochs (lr 1e-5) on
+  dataset/splits/drusen-fold{i}-{train,valid}.csv, keep the best checkpoint (validation F1),
+  evaluate it on drusen-fold{i}-test.csv with N=51 evaluations per class, then aggregate
+  all folds as mean ± std. The folds use the same image pool as the hold-out split.
+
+results: results/fundus-unet/finetuned-model/cv_results       # 10_fold_cv_summary_n51.json, 10_fold_cv_training_log.log
+
+output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/cv/fold${FOLD}
+
+params:
+  pretrained_checkpoint: ${CHECKPOINT_ROOT}/pretrain-mogon
+
+cross_validation:
+  k_folds: 10
+  params:
+    split_prefix: drusen-fold${FOLD}
+  aggregate:
+    cv_root: ${CHECKPOINT_ROOT}/unet-finetuned/cv
+    checkpoint_subdir: best_checkpoint
+    summary_name: cv_summary_n51.json
+
+steps:
+  - name: finetune
+    script: finetune
+    params:
+      learning_rate: 0.00001
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoints", to: "${OUTPUT_DIR}/checkpoints"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint", to: "${OUTPUT_DIR}/best_checkpoint"}
+      - {from: "${EXPERIMENT_PATH}/training_images", to: "${OUTPUT_DIR}/training_images"}
+
+  - name: inference_n51
+    script: inference
+    params:
+      evaluation_per_stage: [51]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}

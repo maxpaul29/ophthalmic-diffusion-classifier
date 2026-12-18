@@ -1,0 +1,33 @@
+# Baseline ResNet50 — 10-fold cross-validation.
+#
+#   python run.py configs/baseline-resnet50/cv.yaml
+#   python run.py configs/baseline-resnet50/cv.yaml --start-fold 5   # resume
+
+extends: ../base/baseline.yaml
+
+description: >
+  Discriminative baseline: per fold, ResNet50 is trained from ImageNet weights on
+  dataset/splits/drusen-fold{i}-{train,valid}.csv and evaluated on drusen-fold{i}-test.csv
+  (same folds as the diffusion classifier); results are aggregated as mean ± std.
+
+results: results/fundus-classifier/res-net-50/cv_results
+
+output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/fold${FOLD}
+
+cross_validation:
+  k_folds: 10
+  params:
+    split_prefix: drusen-fold${FOLD}
+  aggregate:
+    cv_root: ${CHECKPOINT_ROOT}/baseline-resnet50/cv
+    checkpoint_subdir: best_checkpoint_resnet50
+
+steps:
+  - name: train
+    script: train
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoint_resnet50", to: "${OUTPUT_DIR}/checkpoint_resnet50"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint_resnet50", to: "${OUTPUT_DIR}/best_checkpoint_resnet50"}
+
+  - name: inference
+    script: inference               # writes ${OUTPUT_DIR}/best_checkpoint_resnet50/inference_result.json

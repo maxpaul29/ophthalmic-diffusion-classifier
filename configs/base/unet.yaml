@@ -1,0 +1,64 @@
+# Shared parameters of every diffusion-classifier (UNet) experiment.
+#
+# Not run directly — every file in configs/unet-*/ extends this one and only
+# states what differs. `params` is passed 1:1 as the CONFIG JSON to
+# experiments/fundus-unet/{train,finetune,inference,explain}.py. The values are
+# exactly those of the former scripts/unet/fundus-unet.sh (key order included),
+# and match the configurations printed in the training logs under results/.
+
+params:
+  resume: 0                         # 1 = continue from ${EXPERIMENT_PATH}/checkpoints (not used for any reported result)
+  pretrained_checkpoint: ""         # set by the fine-tuning experiments (finetune.py); ignored by train/inference/explain
+  checkpoint_folder: ${OUTPUT_DIR}/best_checkpoint   # checkpoint read by inference/explain; where inference_result.json is written
+  project_root: ${PROJECT_ROOT}
+  experiment_dir: /experiments/fundus-unet
+  data_path: ${DATA_ROOT}           # split CSV image paths are relative to this
+
+  # Data
+  image_size: 256
+  wavelet_transform: true
+  split_prefix: drusen              # reads dataset/splits/{split_prefix}-{train,valid,test}.csv
+  image_channels: 3
+
+  # Optimisation / schedule
+  batch_size: 16
+  num_epochs: 500
+  gradient_accumulation_steps: 8    # effective batch size 128
+  learning_rate: 0.0001             # fine-tuning steps override this with 0.00001
+  lr_warmup_steps: 100
+  save_image_epochs: 25             # evaluation + sample images every 25 epochs
+  evaluation_batches: 80
+
+  # EMA
+  ema_beta: 0.999
+  ema_warmup: 50
+  ema_update_freq: 5
+
+  # Diffusion model
+  pred_param: v
+  schedule: shifted_cosine
+  noise_d: 64
+  mixed_precision: fp16
+  num_workers: 6
+  classes: 2
+  encoder_type: nn
+  cfg_w: 4.5                        # classifier-free guidance scale (sampling / counterfactuals)
+  sampling_steps: 50                # reverse-diffusion steps for sampled images
+  seed: 42
+
+  # Experiment tracking — overridden from the environment (USE_COMET, COMET_*), never stored here
+  use_comet: 0
+  comet_project_name: diffusion-classifier
+  comet_workspace: ""
+  comet_experiment_name: ""
+  comet_api_key: ""
+
+  # Classification by majority voting
+  classification: true
+  n_stages: 1
+  evaluation_per_stage: [51]        # Monte-Carlo evaluations per class (N)
+  n_keep_per_stage: [1]
+  majority_voting: true
+  uncertainty_estimation: false     # inference.py: also write uncertainty_predictions.json
+  flash_attention: false
+  from_t: 0.5                       # explain.py: noise level the counterfactual starts from

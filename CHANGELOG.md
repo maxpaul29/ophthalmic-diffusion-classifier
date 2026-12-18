@@ -82,6 +82,8 @@ scripts/run.sh
 
 the option for finetuning and for selecting the fundus dataset was included.
 
+> On the `drusen` branch, `fundus-unet.sh` and the fundus options of `run.sh` were later replaced by one config file per experiment and `run.py` (Section 3.13); the experiment scripts in `experiments/fundus-unet/` are unchanged.
+
 
 ## 1.3 AUC Evaluation Metric
 
@@ -451,6 +453,8 @@ which reuses `create_drusen_cv_splits.py`'s grouping and partitioning logic, but
 
 ### Fold-Aware Configuration
 
+> The bash configuration and orchestration described in the rest of this section (and in Sections 3.11, 3.12, 4 and 4.1) has been replaced by one config file per experiment and `run.py` (Section 3.13). The behaviour — fold splits, per-fold training, checkpoint archiving, inference, aggregation — is unchanged; the text below documents how the archived results were originally produced.
+
 The fine-tuning configuration (`fundus-unet.sh`) was extended with a configurable `FOLD` parameter. When set, it overrides `SPLIT_PREFIX` (selecting `drusen-fold{FOLD}` instead of the hold-out `drusen` split) and `CHECKPOINT_FOLDER` (pointing inference at the corresponding fold's archived checkpoint, under `cv/10-folds-holdout/fold{FOLD}/`). The default, non-CV single-split workflow remains unchanged when `FOLD` is unset. `PRETRAINED_CHECKPOINT` was also given a default value pointing at the Mogon Phase-1 checkpoint, so a single fine-tuning run no longer needs it to be set explicitly.
 
 ### Run Orchestration
@@ -514,6 +518,40 @@ results/general-plot-scripts/plot_uncertainty_filtering.py
 ```
 
 which sorts test samples by decreasing uncertainty, progressively removes the most uncertain ones, and recomputes accuracy on the remaining data at each step, reproducing the "removed data vs. accuracy" plot of Favero et al.
+
+---
+
+## 3.13 One Configuration File per Experiment
+
+For the publication, every experiment had to be identifiable and reproducible from one place. Previously, what a run did was the combination of default values edited in `scripts/run.sh` and `scripts/unet/fundus-unet.sh` (or `scripts/baseline-classifier/fundus-classifier.sh`), `${VAR:-default}` values inherited from the cross-validation scripts, and manual edits for variations (e.g. `EVALUATION_PER_STAGE`, `CFG_W`, `SAMPLING_STEPS`, `FROM_T`). This was replaced by one YAML file per experiment and a single launcher:
+
+```text
+configs/base/unet.yaml, configs/base/baseline.yaml    shared parameters
+configs/unet-finetuned/*.yaml                         fine-tuned diffusion classifier (hold-out, CV, N sweep, uncertainty, counterfactuals)
+configs/unet-scratch/*.yaml                           diffusion classifier from scratch (hold-out, CV)
+configs/baseline-resnet50/*.yaml                      ResNet50 baseline (hold-out, CV)
+configs/README.md                                     format, list of experiments, checkpoint layout
+run.py                                                launcher: python run.py configs/<experiment>.yaml
+scripts/check_configs_against_logs.py                 consistency check against the archived training logs
+```
+
+**No change to the experiments.** The training, fine-tuning, inference and explanation scripts in `experiments/` and all model code are untouched; they still receive their parameters as the `CONFIG` JSON environment variable. `run.py` builds this `CONFIG` from the config file and starts each script with the same `accelerate launch` call as before. When the change was made, the `CONFIG` of all 104 script calls of all experiments, folds and sweeps was compared with what the former bash pipeline produced: all parameters were identical except the checkpoint paths and one deliberate exception — the from-scratch hold-out run is configured with the 700 epochs it was actually trained with (recorded in its log), while the bash default had since been changed to 500. `scripts/check_configs_against_logs.py` additionally compares the configs with the configurations printed in all 24 archived training logs (0 mismatches).
+
+**What `run.py` adds around the unchanged scripts:**
+
+* every experiment declares its steps in order (e.g. `finetune` → `inference_n51`); cross-validation configs run them once per fold and then aggregate with `results/general-scripts/aggregate_cv_results.py`, as the former `scripts/cross-validation/*.sh` did;
+* after each step, outputs are moved from the experiment folder to the experiment's own output directory (`collect:`), as the CV scripts already did for checkpoints — now also for hold-out runs, training images and counterfactual images, so experiments never overwrite each other;
+* sweeps that used to require editing a script between runs (N ∈ {1, …, 501}; seven sampling-steps/cfg_w/from_t combinations) are explicit steps of one config each;
+* `--dry-run` prints the complete `CONFIG` of every step without running anything; `--steps`, `--start-fold`/`--folds` and `--set` replace the former `FUNCTION`, `START_FOLD` and ad-hoc variable edits;
+* before each step, the git commit, the config file and the full `CONFIG` are appended to `run_manifest.jsonl` in the output directory.
+
+**Checkpoint layout.** The output folders had grown inconsistent names (e.g. `drusen-unet/new-finetune`, `drusen-unet/new-run/finetuning/cv/10-folds-holdout`, `drusen-unet/new-from-scratch`, `fundus-classifier/cv`). They were unified to `${CHECKPOINT_ROOT}/{unet-finetuned,unet-scratch,baseline-resnet50}/{holdout,cv/fold<i>}` and `${CHECKPOINT_ROOT}/pretrain-mogon`; `configs/README.md` lists old and new paths. Paths are not part of the model or training configuration.
+
+**Docker.** `docker-compose.yml` now passes `DATA_ROOT`, `CHECKPOINT_ROOT` and the experiment to run (`EXPERIMENT`, optional `RUN_ARGS`) into the container; `scripts/entrypoint_with_notify.sh` runs `python run.py "$EXPERIMENT"` with the same log capture and e-mail notifications as before.
+
+**Removed** (still available in the git history): `scripts/unet/fundus-unet.sh`, `scripts/baseline-classifier/fundus-classifier.sh`, `scripts/cross-validation/run_drusen_cv.sh`, `run_drusen_scratch_cv.sh`, `run_baseline_cv.sh`. `scripts/run.sh` was restored to its upstream version (plus a note) and is only used for the original CheXpert/ISIC experiments of Favero et al.
+
+**Recorded while comparing with the logs.** The `${VAR-default}` fix for `PRETRAINED_CHECKPOINT` described in Section 3.11 was no longer present in `fundus-unet.sh` (`${VAR:-default}` again), so the from-scratch runs recorded the default pretrained path in their `CONFIG`. This had no effect, because `train.py` never reads `pretrained_checkpoint`; the from-scratch configs now set it to `""`. Further notes on the archived logs are in `results/RESULTS.md`.
 
 ---
 
@@ -666,3 +704,4 @@ The following modifications distinguish the adapted implementation from the orig
 22. Addition of per-sample uncertainty quantification based on the Bernoulli variance of the majority-voting vote share, together with uncertainty-based filtering analysis and visualization.
 23. Introduction of a separate discriminative baseline pipeline for comparison with the diffusion-based classifier, including a ResNet50 baseline initialized with ImageNet-pretrained weights.
 24. Extension of the k-fold cross-validation procedure to the discriminative baseline, reusing the diffusion classifier's fold splits and generalized result-aggregation infrastructure.
+25. Replacement of the bash-based experiment configuration and orchestration by one YAML config file per experiment and a single launcher (`run.py`), verified to reproduce the configuration of every archived run, together with a unified checkpoint layout and per-run manifests.

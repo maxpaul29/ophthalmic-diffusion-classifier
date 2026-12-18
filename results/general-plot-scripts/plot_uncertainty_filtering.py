@@ -9,19 +9,19 @@ diffusion/diffusion_classifier.py). Samples are removed in decreasing order of
 uncertainty (most uncertain first); accuracy is recomputed on what remains
 after each removal step.
 
-Input: experiments/fundus-unet/uncertainty_predictions.json, produced by
-running inference.py on the single 80/10/10 split (not cross-validation) with
-UNCERTAINTY_ESTIMATION=true set for scripts/unet/fundus-unet.sh, e.g.:
+Input: uncertainty_predictions.json, produced by running inference.py on the
+fixed hold-out split (not cross-validation) with uncertainty_estimation=true:
 
-    UNCERTAINTY_ESTIMATION=true FUNCTION=inference MODEL=unet bash scripts/run.sh
+    python run.py configs/unet-finetuned/holdout_uncertainty.yaml
 
-which writes uncertainty_predictions.json next to the checkpoint used
-(config.checkpoint_folder, i.e. the finetune-epoch-300 checkpoint for the
-plain single-split run). Copy/symlink that file to the path below before
-running this script.
+which writes uncertainty_predictions.json next to the checkpoint used and
+copies it to ${CHECKPOINT_ROOT}/unet-finetuned/holdout/uncertainty_results_n501/.
+Copy/symlink that file to PREDICTIONS_PATH below before running this script
+(the archived result is in
+results/fundus-unet/finetuned-model/hold_out_results/uncertainty_results_n501/).
 
 Run:
-    python experiments/fundus-unet/plot_uncertainty_filtering.py
+    python results/general-plot-scripts/plot_uncertainty_filtering.py
 """
 
 import json

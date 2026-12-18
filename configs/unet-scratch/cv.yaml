@@ -1,0 +1,42 @@
+# Diffusion classifier trained from scratch (no pretraining) — 10-fold cross-validation.
+#
+#   python run.py configs/unet-scratch/cv.yaml
+#   python run.py configs/unet-scratch/cv.yaml --start-fold 4    # resume
+#
+# Evaluation with N=501 on the same fold checkpoints: configs/unet-scratch/cv_eval_n501.yaml
+
+extends: ../base/unet.yaml
+
+description: >
+  Per fold: train the UNet diffusion classifier from random initialisation for 500 epochs
+  (lr 1e-4) on dataset/splits/drusen-fold{i}-{train,valid}.csv (same folds as the
+  fine-tuning CV), keep the best checkpoint (validation F1), evaluate it on
+  drusen-fold{i}-test.csv with N=51 evaluations per class, then aggregate mean ± std.
+
+results: results/fundus-unet/training-from-scratch/cv_results  # 10_fold_cv_training_log.log
+
+output_dir: ${CHECKPOINT_ROOT}/unet-scratch/cv/fold${FOLD}
+
+cross_validation:
+  k_folds: 10
+  params:
+    split_prefix: drusen-fold${FOLD}
+  aggregate:
+    cv_root: ${CHECKPOINT_ROOT}/unet-scratch/cv
+    checkpoint_subdir: best_checkpoint
+    summary_name: cv_summary_n51.json
+
+steps:
+  - name: train
+    script: train
+    collect:
+      - {from: "${EXPERIMENT_PATH}/checkpoints", to: "${OUTPUT_DIR}/checkpoints"}
+      - {from: "${EXPERIMENT_PATH}/best_checkpoint", to: "${OUTPUT_DIR}/best_checkpoint"}
+      - {from: "${EXPERIMENT_PATH}/training_images", to: "${OUTPUT_DIR}/training_images"}
+
+  - name: inference_n51
+    script: inference
+    params:
+      evaluation_per_stage: [51]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}

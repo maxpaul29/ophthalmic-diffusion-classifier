@@ -1,0 +1,53 @@
+# Counterfactual explanations — fine-tuned model, hold-out test set.
+#
+#   python run.py configs/unet-finetuned/holdout_explain.yaml
+#   python run.py configs/unet-finetuned/holdout_explain.yaml --steps explain_s256_cfg4.5_t0.5
+#
+# Requires the checkpoint of configs/unet-finetuned/holdout.yaml.
+
+extends: holdout.yaml
+
+description: >
+  explain.py noises each hold-out test image up to from_t and denoises it again,
+  conditioned once on "Drusen" and once on "no Drusen" (classifier-free guidance
+  scale cfg_w), producing the counterfactual image pairs. Seven combinations of
+  sampling steps / cfg_w / from_t were generated; each run's images are moved to
+  explain/sampling_steps_{S}/inference_images_cfg_{W}_t_{T}/{active,inactive}.
+
+results: results/fundus-unet/finetuned-model/hold_out_results/inference_images
+
+steps:
+  - name: explain_s50_cfg4.5_t0.5
+    script: explain
+    params: {sampling_steps: 50, cfg_w: 4.5, from_t: 0.5}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_50/inference_images_cfg_4_5_t_0_5"}]
+
+  - name: explain_s50_cfg7.5_t0.3
+    script: explain
+    params: {sampling_steps: 50, cfg_w: 7.5, from_t: 0.3}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_50/inference_images_cfg_7_5_t_0_3"}]
+
+  - name: explain_s50_cfg7.5_t0.5
+    script: explain
+    params: {sampling_steps: 50, cfg_w: 7.5, from_t: 0.5}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_50/inference_images_cfg_7_5_t_0_5"}]
+
+  - name: explain_s256_cfg4.5_t0.5
+    script: explain
+    params: {sampling_steps: 256, cfg_w: 4.5, from_t: 0.5}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_256/inference_images_cfg_4_5_t_0_5"}]
+
+  - name: explain_s256_cfg7.5_t0.3
+    script: explain
+    params: {sampling_steps: 256, cfg_w: 7.5, from_t: 0.3}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_256/inference_images_cfg_7_5_t_0_3"}]
+
+  - name: explain_s256_cfg7.5_t0.5
+    script: explain
+    params: {sampling_steps: 256, cfg_w: 7.5, from_t: 0.5}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_256/inference_images_cfg_7_5_t_0_5"}]
+
+  - name: explain_s256_cfg8.5_t0.3
+    script: explain
+    params: {sampling_steps: 256, cfg_w: 8.5, from_t: 0.3}
+    collect: [{from: "${EXPERIMENT_PATH}/inference_images", to: "${OUTPUT_DIR}/explain/sampling_steps_256/inference_images_cfg_8.5_t_0_3"}]

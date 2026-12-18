@@ -1,0 +1,25 @@
+# Fine-tuned diffusion classifier — 10-fold CV evaluated with N=501.
+#
+#   python run.py configs/unet-finetuned/cv_eval_n501.yaml
+#
+# Requires the fold checkpoints of configs/unet-finetuned/cv.yaml (no training here).
+
+extends: cv.yaml
+
+description: >
+  Re-evaluates every fold's best checkpoint of the fine-tuning cross-validation on its
+  test fold with N=501 evaluations per class and aggregates mean ± std over the folds.
+
+results: results/fundus-unet/finetuned-model/cv_results       # 10_fold_cv_summary_n501.json
+
+cross_validation:
+  aggregate:
+    summary_name: cv_summary_n501.json
+
+steps:
+  - name: inference_n501
+    script: inference
+    params:
+      evaluation_per_stage: [501]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}

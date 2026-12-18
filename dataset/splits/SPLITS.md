@@ -39,6 +39,11 @@ Scripts that produce these CSVs
 	- Use this after running the Drusen split generation so exclusion lists match.
     - Finally in experiments don't used because of hardware constraints
 
+Which experiments use which splits (parameter `split_prefix` in the experiment configs, see [configs/README.md](../../configs/README.md))
+- `drusen` (hold-out split): `configs/{unet-finetuned,unet-scratch,baseline-resnet50}/holdout*.yaml`.
+- `drusen-fold{i}` (10-fold CV): `configs/{unet-finetuned,unet-scratch,baseline-resnet50}/cv*.yaml`, one run per fold i = 0..9.
+- `drusen-no-aug`, `pretrain`, `chexpert`, `isic`: not used by any experiment config on this branch.
+
 Notes
 - Filenames follow the pattern `<dataset>[-foldX]-{train,valid,test}.csv`.
 - CSV format: two columns `image_name,target` where `image_name` is relative to the `--data-path` used by the script and `target` is `1` for positive (drusen) and `0` for non-drusen.

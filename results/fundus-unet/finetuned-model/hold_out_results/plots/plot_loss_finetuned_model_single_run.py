@@ -71,7 +71,7 @@ TRAIN_LOSS = [
 VAL_LOSS = []
 
 # Epoch at which the first eval was logged and the interval between evals
-# (must match SAVE_IMAGE_EPOCHS in fundus-unet.sh).
+# (must match save_image_epochs in configs/base/unet.yaml).
 FIRST_EVAL_EPOCH = 0
 EVAL_INTERVAL = 25
 
