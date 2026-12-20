@@ -3,7 +3,6 @@
 
 - **chexpert-train.csv / chexpert-valid.csv / chexpert-test.csv**: Train/validation/test (80/10/10) splits for experiments using the CheXpert dataset. Original datasplits from Favero et al.
 - **isic-train.csv / isic-valid.csv / isic-test.csv**: Train/validation/test (80/10/10) splits for the ISIC skin-lesion dataset. Original datasplits from Favero et al.
-- **pretrain-train.csv / pretrain-valid.csv / pretrain-test.csv**: (80/10/10) Non-Drusen-only splits used for private Phase-1 pretraining on clinic environment (used to train generative models on normal anatomy before finetuning) --> finally not used, because of hardware limitations. The private dataset contained 4952 non-drusen fundus images.
 - **drusen-no-aug-train.csv / drusen-no-aug-valid.csv / drusen-no-aug-test.csv**: Train/validation/test (80/10/10) splits for the private Drusen dataset, without data augmentation and balanced classes (filled up to the number of drusen with random images from the non-drusen set). The private dataset contained 111 images showing optic disc drusen.
 - **drusen-train.csv / drusen-valid.csv / drusen-test.csv**: Train/validation/test (80/10/10) splits for the private Drusen dataset, used for Phase-2 Finetuning and Training from Scratch experiment on clinical environment. The Train Set was expaned by 10 augmented variants of drusen and kept balanced between non-drusen and drusen class, leading to (0.8 * 111 * 10) drusen images in train, 111 * 0.1 drusen in test & valid split and filled up to same number of non-drusen images.
 - **drusen-fold0-... - drusen-fold9-...**: 10-fold cross-validation splits for the private augmented Drusen dataset, for cross validating the Phase-2 Finetuning and Training from Scratch. Each fold produces `-train.csv`, `-valid.csv` and `-test.csv` (used for CV evaluation and reporting mean±std) with balanced classes and augmented variants only in train splits. The non-drusen pool used across all 10 folds is restricted to exactly the non-drusen images already present in drusen-train/valid/test.csv above, so the CV run and the hold-out split draw from the identical image pool (only the train/valid/test partitioning differs).
@@ -32,17 +31,11 @@ Scripts that produce these CSVs
 	- Creates train/valid/test CSVs for Drusen WITHOUT augmentation.
 	- Splits by patient (see `patient_key()` in `create_drusen_cv_splits.py`) and (optionally) enforces 50:50 balancing by sub-sampling.
 
-- **create_splits_scripts/create_pretrain_split.py**
-	- Builds non-drusen-only pretraining splits (`pretrain-train/valid/test`) for Phase 1 pretraining on clinical environment with private non-drusen data.
-	- Excludes any non-drusen images that appear in the Phase-2 Drusen splits (train, valid AND test) to guarantee no image overlap between pretraining and finetuning/evaluation.
-	- Splits the remaining pool by patient (see `patient_key()` in `create_drusen_cv_splits.py`).
-	- Use this after running the Drusen split generation so exclusion lists match.
-    - Finally in experiments don't used because of hardware constraints
-
 Which experiments use which splits (parameter `split_prefix` in the experiment configs, see [configs/README.md](../../configs/README.md))
 - `drusen` (hold-out split): `configs/{unet-finetuned,unet-scratch,baseline-resnet50}/holdout*.yaml`.
 - `drusen-fold{i}` (10-fold CV): `configs/{unet-finetuned,unet-scratch,baseline-resnet50}/cv*.yaml`, one run per fold i = 0..9.
-- `drusen-no-aug`, `pretrain`, `chexpert`, `isic`: not used by any experiment config on this branch.
+- `drusen-no-aug`, `chexpert`, `isic`: not used by any experiment config on this branch.
+- `pretrain-mogon` (Phase-1 pretraining on public images, 409,317 / 8,527 / 8,527 images = 96/2/2, single class): on the `drusen-mogon` branch only, together with its generating script `create_splits_scripts/create_pretrain_mogon_split.py`.
 
 Notes
 - Filenames follow the pattern `<dataset>[-foldX]-{train,valid,test}.csv`.

@@ -9,8 +9,10 @@ by exactly one experiment config in [`configs/`](../configs/README.md); the tabl
 so the archived results cannot be overwritten by accident. To compare a new run with the archive,
 compare the files listed in the column "Run output".
 
-Phase-1 pretraining (MOGON, unconditioned, ~400,000 public fundus images) is not part of this
-tree; its logs live on the `drusen-mogon` branch.
+Phase-1 pretraining (MOGON, unconditioned, ~426,000 public fundus images) is not part of this
+tree; its log (`scripts/logs/odc_456118.out`), loss plot and sample images are on the
+`drusen-mogon` branch under `results/fundus-unet/pretraining/`, see
+[configs/README.md](../configs/README.md#phase-1-pretraining--on-the-drusen-mogon-branch).
 
 ---
 

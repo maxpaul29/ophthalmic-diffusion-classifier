@@ -256,7 +256,7 @@ The splits contain approximately:
 * 8,527 validation images,
 * 8,527 test images,
 
-following a random split of 80/10/10.
+following a random split of about 96/2/2 (`--valid-frac 0.02 --test-frac 0.02`, the script's defaults).
 
 The pretraining configuration was adapted to the larger dataset.
 
@@ -569,6 +569,12 @@ results/plotting/figures.py    plot functions, same visual style as the former s
 ```
 
 Every value that had been copied by hand was compared with the value read from the log (all metrics and the loss of both hold-out runs, accuracy and F1 of all 10 CV folds): all identical, so the archived figures were correct. The figures were regenerated in place; the only visible change is that the last evaluation point is drawn at its actual epoch (499/699 instead of 500/700). Of the former colour-bar script, only the legend without numbers was kept (`inference_images/difference_colorbar.png`): `explain.py` scales each "Difference" panel to its own range (the fixed-scale variant had been reverted), so a colour bar with absolute values would not match the archived images. `results/RESULTS.md` lists each figure with its data and documents which counterfactual setting the thesis shows (cfg_w 7.5, from_t 0.3).
+
+---
+
+## 3.15 Removal of the Unused Clinic Pretraining Split
+
+An early attempt at Phase-1 pretraining on the clinical PC used the private non-Drusen images (`split_prefix: pretrain`, 4,357 / 242 / 242 images from `create_pretrain_split.py`, 90/5/5). Its four runs were stopped after 25–100 of 500 epochs because of hardware limits (logs `training01–04.log`, removed from the repository in July 2026), and no checkpoint of them was used. The pretraining used in the thesis is the MOGON run on public images (`pretrain-mogon`, Section 2.4, on the `drusen-mogon` branch). The split CSVs `pretrain-{train,valid,test}.csv` and `create_pretrain_split.py` were therefore removed, so that the only pretraining split mentioned on this branch is the one that was used. The `split_prefix == "pretrain"` check in `experiments/fundus-unet/train.py` was left unchanged; no experiment on this branch triggers it.
 ---
 
 # 4. Baseline Classifier

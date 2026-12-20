@@ -50,12 +50,32 @@ All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 | [`unet-scratch/holdout.yaml`](unet-scratch/holdout.yaml) | `train`, `inference_n51`, `inference_n501` | Training from scratch (**700** epochs, lr 1e-4) | `results/fundus-unet/training-from-scratch/hold_out_results/` |
 | [`baseline-resnet50/holdout.yaml`](baseline-resnet50/holdout.yaml) | `train`, `inference` | ResNet50 from ImageNet weights (100 epochs) | `results/fundus-classifier/res-net-50/hold_out_results/` |
 
-### Not on this branch
+### Phase-1 pretraining — on the `drusen-mogon` branch
 
-The Phase-1 pretraining (unconditioned, ~400k public fundus images, MOGON HPC/SLURM) that
-produced the `pretrain-mogon` checkpoint lives on the `drusen-mogon` branch
-(`scripts/unet/fundus-unet.sh` with `SPLIT_PREFIX=pretrain-mogon` there). The fine-tuning
-experiments above start from its checkpoint (see [Checkpoint layout](#4-checkpoint-layout)).
+The pretraining that produced the `pretrain-mogon` checkpoint, the starting point of all
+`unet-finetuned` experiments, ran on the MOGON HPC cluster (SLURM, Python 3.12 venv, no Docker)
+and is kept, with its code, splits and results, on the branch
+[`drusen-mogon`](https://github.com/maxpaul29/ophthalmic-diffusion-classifier/tree/drusen-mogon)
+(state used: tag [`drusen-mogon-thesis-submission`](https://github.com/maxpaul29/ophthalmic-diffusion-classifier/tree/drusen-mogon-thesis-submission), commit `b0d362f`). It has no config on this branch. To reproduce it, check out
+that branch and submit `scripts/odc_fundus_job.sbatch`, which runs `scripts/run.sh` with the
+parameters in `scripts/unet/fundus-unet.sh`.
+
+Key facts of the run used in the thesis (SLURM job 456118, log
+`scripts/logs/odc_456118.out` on that branch):
+
+- Data: ~426k public fundus images, single class (all `target=0`), split randomly
+  96/2/2 into 409,317 train / 8,527 valid / 8,527 test images
+  (`dataset/splits/pretrain-mogon-*.csv` there). The test split is not used.
+- Training: 30 epochs, batch size 128, no gradient accumulation, lr 1e-4, one A100 GPU
+  (~47 min per epoch); all other parameters as in [base/unet.yaml](base/unet.yaml) except
+  `split_prefix: pretrain-mogon`, `save_image_epochs: 2` and `evaluation_batches: 8`
+  (`uncertainty_estimation` did not exist yet in that code).
+- Checkpoint selection: no classification metrics (split prefix contains "pretrain"); every
+  2 epochs and in the last epoch the validation loss is computed on the first 9 validation
+  batches (1,152 of the 8,527 images, same images each time). Best: epoch 29, validation loss
+  0.000289 — this checkpoint is `${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint`.
+- A later continuation of this run to 50 epochs (job 519942) was an additional experiment;
+  its checkpoint is not used by any experiment on this branch.
 
 ### Typical order to reproduce everything
 

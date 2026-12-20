@@ -64,7 +64,7 @@ The `main` branch is an unmodified fork of the original Favero et al. framework,
 
 These are **not** two independent copies of the framework — they are two consecutive stages of one pipeline, kept on separate branches because they use different Python versions, dependencies, and execution environments (no Docker on the HPC side; SLURM job scripts instead of `docker compose`). See [CHANGELOG.md, Section 5](CHANGELOG.md#5-branch-relationship) for the full rationale.
 
-**If you are trying to reproduce the thesis results, you want the `drusen` branch** — it contains everything needed to fine-tune the (already-pretrained) diffusion model, train it from scratch for comparison, train the baseline, run cross-validation for all three, and reproduce the uncertainty analysis and the counterfactuals — each as one config file in [`configs/`](configs/README.md), run in Docker.
+**If you are trying to reproduce the thesis results, you want the `drusen` branch** — it contains everything needed to fine-tune the (already-pretrained) diffusion model, train it from scratch for comparison, train the baseline, run cross-validation for all three, and reproduce the uncertainty analysis and the counterfactuals — each as one config file in [`configs/`](configs/README.md), run in Docker. **To reproduce the Phase-1 pretraining itself, use the `drusen-mogon` branch**; the key facts of that run and how to start it are summarised in [configs/README.md](configs/README.md#phase-1-pretraining--on-the-drusen-mogon-branch).
 
 ---
 
