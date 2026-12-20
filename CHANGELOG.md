@@ -139,6 +139,8 @@ These include:
 * loss plotting,
 * evaluation of accuracy as a function of the number of diffusion classification steps (`results/general-plot-scripts/plot_accuracy_vs_steps.py`).
 
+> These plot scripts were later replaced by `results/make_figures.py` (Section 3.14).
+
 The inference and explanation procedures were also adapted to support the corresponding experiment configurations and checkpoints.
 
 ## 1.6 Dataset Split Prefix
@@ -517,7 +519,7 @@ This is exposed as a `UNCERTAINTY_ESTIMATION` flag in `scripts/unet/fundus-unet.
 results/general-plot-scripts/plot_uncertainty_filtering.py
 ```
 
-which sorts test samples by decreasing uncertainty, progressively removes the most uncertain ones, and recomputes accuracy on the remaining data at each step, reproducing the "removed data vs. accuracy" plot of Favero et al.
+which sorts test samples by decreasing uncertainty, progressively removes the most uncertain ones, and recomputes accuracy on the remaining data at each step, reproducing the "removed data vs. accuracy" plot of Favero et al. (Now part of `results/make_figures.py`, Section 3.14.)
 
 ---
 
@@ -553,6 +555,20 @@ scripts/check_configs_against_logs.py                 consistency check against 
 
 **Recorded while comparing with the logs.** The `${VAR-default}` fix for `PRETRAINED_CHECKPOINT` described in Section 3.11 was no longer present in `fundus-unet.sh` (`${VAR:-default}` again), so the from-scratch runs recorded the default pretrained path in their `CONFIG`. This had no effect, because `train.py` never reads `pretrained_checkpoint`; the from-scratch configs now set it to `""`. Further notes on the archived logs are in `results/RESULTS.md`.
 
+
+---
+
+## 3.14 Figures Generated from the Archived Results
+
+The figures in `results/` used to be made by plot scripts (`results/general-plot-scripts/*.py` and adapted copies in each `plots/` folder) into which the plotted values — training loss per epoch, validation metrics per evaluation epoch, per-fold CV curves — had been copied from the training logs by hand, and whose input/output paths no longer matched the `results/` layout. They were replaced by:
+
+```text
+results/make_figures.py        list of all figures (input file -> output file); python results/make_figures.py regenerates all
+results/plotting/data.py       reads training logs (train_loss, validation metrics, CV folds) and result JSONs
+results/plotting/figures.py    plot functions, same visual style as the former scripts
+```
+
+Every value that had been copied by hand was compared with the value read from the log (all metrics and the loss of both hold-out runs, accuracy and F1 of all 10 CV folds): all identical, so the archived figures were correct. The figures were regenerated in place; the only visible change is that the last evaluation point is drawn at its actual epoch (499/699 instead of 500/700). Of the former colour-bar script, only the legend without numbers was kept (`inference_images/difference_colorbar.png`): `explain.py` scales each "Difference" panel to its own range (the fixed-scale variant had been reverted), so a colour bar with absolute values would not match the archived images. `results/RESULTS.md` lists each figure with its data and documents which counterfactual setting the thesis shows (cfg_w 7.5, from_t 0.3).
 ---
 
 # 4. Baseline Classifier
@@ -705,3 +721,4 @@ The following modifications distinguish the adapted implementation from the orig
 23. Introduction of a separate discriminative baseline pipeline for comparison with the diffusion-based classifier, including a ResNet50 baseline initialized with ImageNet-pretrained weights.
 24. Extension of the k-fold cross-validation procedure to the discriminative baseline, reusing the diffusion classifier's fold splits and generalized result-aggregation infrastructure.
 25. Replacement of the bash-based experiment configuration and orchestration by one YAML config file per experiment and a single launcher (`run.py`), verified to reproduce the configuration of every archived run, together with a unified checkpoint layout and per-run manifests.
+26. Generation of all result figures directly from the archived logs and result files (`results/make_figures.py`) instead of hand-copied values.

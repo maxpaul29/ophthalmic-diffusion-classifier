@@ -3,8 +3,8 @@
 #   python run.py configs/unet-finetuned/holdout_uncertainty.yaml
 #
 # Requires the checkpoint of configs/unet-finetuned/holdout.yaml.
-# The filtering plot is made afterwards with
-# results/general-plot-scripts/plot_uncertainty_filtering.py.
+# The filtering plot is made afterwards from the archived predictions with
+# python results/make_figures.py --only finetuned-holdout-uncertainty-filtering.
 
 extends: holdout.yaml
 

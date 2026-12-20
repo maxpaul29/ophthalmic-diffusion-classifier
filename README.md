@@ -135,6 +135,7 @@ docker compose logs -f                                                # follow p
 
 - **One config per experiment**: all parameters of a run are in its file in [`configs/`](configs/README.md); nothing is configured by editing scripts or environment variables (apart from machine-specific paths and tracking credentials). Each run writes a manifest (`run_manifest.jsonl`) with the git commit and the exact configuration of every step next to its checkpoints.
 - **Configs verified against the archived runs**: the configuration printed in every training log in `results/` is identical to what the matching config produces — `python scripts/check_configs_against_logs.py` checks this (see [configs/README.md](configs/README.md#verification)).
+- **Figures generated from the archived results**: `python results/make_figures.py` regenerates every figure in `results/` directly from the training logs and result files next to it — no plotted value is typed in by hand (see [results/RESULTS.md](results/RESULTS.md#figures)).
 - **Environment**: pinned via Docker (`Dockerfile`, `docker-compose.yml`) — Python 3.11.11, CUDA 12.4, all dependencies in `requirements.txt`. No manual environment setup is needed on the clinical PC; see [DOCKER.md](DOCKER.md).
 - **Data & checkpoints stay local**: mounted as Docker volumes, never copied into the image — see [DOCKER.md, Section 6](DOCKER.md#6-notes).
 - **Fixed seed**: every run uses `seed: 42` (set in `configs/base/`).
