@@ -575,6 +575,12 @@ Every value that had been copied by hand was compared with the value read from t
 ## 3.15 Removal of the Unused Clinic Pretraining Split
 
 An early attempt at Phase-1 pretraining on the clinical PC used the private non-Drusen images (`split_prefix: pretrain`, 4,357 / 242 / 242 images from `create_pretrain_split.py`, 90/5/5). Its four runs were stopped after 25–100 of 500 epochs because of hardware limits (logs `training01–04.log`, removed from the repository in July 2026), and no checkpoint of them was used. The pretraining used in the thesis is the MOGON run on public images (`pretrain-mogon`, Section 2.4, on the `drusen-mogon` branch). The split CSVs `pretrain-{train,valid,test}.csv` and `create_pretrain_split.py` were therefore removed, so that the only pretraining split mentioned on this branch is the one that was used. The `split_prefix == "pretrain"` check in `experiments/fundus-unet/train.py` was left unchanged; no experiment on this branch triggers it.
+
+---
+
+## 3.16 Documentation of Seeds and Determinism
+
+The README previously only stated that every run uses `seed: 42`. The Reproducibility section now states what the seed covers: splits and offline augmentation are exactly reproducible; every training, fine-tuning, baseline and evaluation script seeds Python, NumPy and PyTorch via `accelerate.utils.set_seed`; training is not bit-for-bit reproducible on the GPU (non-deterministic default kernels, fp16 mixed precision), while evaluating a given checkpoint is expected to repeat its results on the same hardware and software. No code was changed; in particular no deterministic GPU mode was added, because the reported runs were made without it.
 ---
 
 # 4. Baseline Classifier
