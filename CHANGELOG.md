@@ -581,6 +581,12 @@ An early attempt at Phase-1 pretraining on the clinical PC used the private non-
 ## 3.16 Documentation of Seeds and Determinism
 
 The README previously only stated that every run uses `seed: 42`. The Reproducibility section now states what the seed covers: splits and offline augmentation are exactly reproducible; every training, fine-tuning, baseline and evaluation script seeds Python, NumPy and PyTorch via `accelerate.utils.set_seed`; training is not bit-for-bit reproducible on the GPU (non-deterministic default kernels, fp16 mixed precision), while evaluating a given checkpoint is expected to repeat its results on the same hardware and software. No code was changed; in particular no deterministic GPU mode was added, because the reported runs were made without it.
+
+---
+
+## 3.17 Removal of the CheXpert Comparison Images
+
+`experiments/chexpert-unet/inference_images/` contained 50 images (`active/`, `inactive/`) from an early CheXpert inference/explanation run made in June 2026 as a sanity check of the original framework. They were not part of the original repository, are not used in the thesis or paper, and are derived from CheXpert images, whose data use agreement restricts redistribution. They were removed; the CheXpert code itself is unchanged upstream code.
 ---
 
 # 4. Baseline Classifier
