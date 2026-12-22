@@ -150,4 +150,6 @@ counterfactual, and their absolute grey-value difference. `active` = counterfact
 
 ## general-scripts
 
-- `aggregate_cv_results.py`: aggregates the per-fold `inference_result.json` files of a cross-validation into mean ± std per metric (the numbers reported in the thesis). `run.py` calls it as the `aggregate` step of every cross-validation config.
+- `aggregate_cv_results.py`: aggregates the per-fold `inference_result.json` files of a cross-validation into mean ± std per metric (the numbers reported in the thesis). `run.py` calls it as the `aggregate` step of every cross-validation config. With `--predictions` it also joins the per-image tables of the folds into one `cv_predictions_*.csv`.
+
+The per-image prediction tables (`predictions*.csv`, `cv_predictions*.csv`: score, votes, prediction, label, patient and fold per test image) are not part of this directory: they contain clinic file names and patient keys and stay next to the checkpoints (see [configs/README.md](../configs/README.md#per-image-predictions-predictionscsv)).

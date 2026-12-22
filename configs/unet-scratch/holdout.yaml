@@ -30,6 +30,7 @@ steps:
       evaluation_per_stage: [51]
     collect:
       - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n51.csv", mode: copy}
 
   - name: inference_n501
     script: inference
@@ -37,3 +38,4 @@ steps:
       evaluation_per_stage: [501]
     collect:
       - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n501.csv", mode: copy}

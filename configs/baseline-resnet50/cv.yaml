@@ -21,6 +21,7 @@ cross_validation:
   aggregate:
     cv_root: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-fold-hold-out
     checkpoint_subdir: best_checkpoint_resnet50
+    predictions: best_checkpoint_resnet50/predictions.csv   # joined into cv_predictions.csv
 
 steps:
   - name: train

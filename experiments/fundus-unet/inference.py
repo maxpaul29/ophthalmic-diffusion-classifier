@@ -14,6 +14,7 @@ from nets.unet import UNetCondition2D
 from dataset.fundus import FundusDataLoader
 from diffusion.diffusion_classifier import DiffusionClassifier
 from utils.metrics import Accuracy, F1, Precision, Recall, AUC
+from utils.predictions import write_predictions_csv
 from utils.wavelet import wavelet_enc_2
 
 # Third party imports
@@ -208,6 +209,15 @@ def main():
     with open(result_path, "w") as f:
         json.dump(merged, f, indent=2)
     print(f"Saved: {result_path}")
+
+    # One row per test image: label, prediction, score, votes, patient and fold.
+    if config.classification:
+        write_predictions_csv(
+            diffusion_classifier.per_image_predictions,
+            project_root=config.project_root,
+            split_prefix=config.split_prefix or "fundus",
+            output_path=os.path.join(config.checkpoint_folder, "predictions.csv"),
+        )
 
     if collect_uncertainty:
         predictions_path = os.path.join(config.checkpoint_folder, "uncertainty_predictions.json")

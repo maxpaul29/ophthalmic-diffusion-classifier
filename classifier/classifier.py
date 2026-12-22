@@ -146,6 +146,9 @@ class Classifier(nn.Module):
         model.eval()
         total_loss = 0.0
         total_samples = 0
+        # Per-image record (label, predicted class, positive-class score), in dataloader
+        # order; written to predictions.csv by inference.py (utils/predictions.py).
+        self.per_image_predictions = []
 
         progress_bar = tqdm(val_dataloader, desc="Evaluating")
 
@@ -171,6 +174,13 @@ class Classifier(nn.Module):
                         metric.update((scores, batch))
                     else:
                         metric.update((preds, batch))
+                for k in range(x.size(0)):
+                    self.per_image_predictions.append({
+                        "label": int(labels[k]),
+                        "pred": int(preds[k]),
+                        "score": float(scores[k]),
+                        "votes": None,
+                    })
             if stop_idx is not None and idx == stop_idx:
                 break
 

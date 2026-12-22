@@ -11,3 +11,6 @@ __pycache__/
 
 # Environment files
 .env
+# Per-image prediction tables (clinic file names and patient keys) stay next to the checkpoints
+predictions*.csv
+cv_predictions*.csv

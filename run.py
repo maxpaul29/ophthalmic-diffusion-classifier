@@ -52,7 +52,7 @@ TOP_LEVEL_KEYS = {"extends", "description", "results", "output_dir", "params", "
 STEP_KEYS = {"name", "script", "description", "params", "collect"}
 COLLECT_KEYS = {"from", "to", "mode"}
 CV_KEYS = {"k_folds", "params", "aggregate"}
-AGGREGATE_KEYS = {"cv_root", "checkpoint_subdir", "summary_name"}
+AGGREGATE_KEYS = {"cv_root", "checkpoint_subdir", "summary_name", "predictions"}
 
 # Experiment tracking credentials never live in a config file. They are read from
 # the environment (same names and defaults as the former scripts/run.sh).
@@ -146,7 +146,7 @@ def validate(cfg, path):
         if agg is not None:
             unknown = set(agg) - AGGREGATE_KEYS
             if unknown or "cv_root" not in agg:
-                raise ConfigError(f"{path}: cross_validation.aggregate needs 'cv_root' (optional 'checkpoint_subdir', 'summary_name')")
+                raise ConfigError(f"{path}: cross_validation.aggregate needs 'cv_root' (optional 'checkpoint_subdir', 'summary_name', 'predictions')")
 
 
 # --------------------------------------------------------------------------- #
@@ -275,6 +275,7 @@ def build_plan(config_path, env=None, steps=None, folds=None, overrides=None):
             "k_folds": cv["k_folds"],
             "checkpoint_subdir": agg.get("checkpoint_subdir", "best_checkpoint"),
             "summary_name": agg.get("summary_name"),
+            "predictions": agg.get("predictions"),
         })
     return plan
 
@@ -375,6 +376,8 @@ def execute(plan, config_path, overrides):
                    os.path.join(action["project_root"], "results", "general-scripts", "aggregate_cv_results.py"),
                    "--cv-root", action["cv_root"], "--k-folds", str(action["k_folds"]),
                    "--checkpoint-subdir", action["checkpoint_subdir"]]
+            if action.get("predictions"):
+                cmd += ["--predictions", action["predictions"]]
             result = subprocess.run(cmd)
             if result.returncode != 0:
                 raise SystemExit(f"Aggregation failed (exit {result.returncode}).")
@@ -397,6 +400,8 @@ def print_plan(plan):
             print(f"\n=== aggregate: {action['k_folds']} folds from {action['cv_root']}/fold*/"
                   f"{action['checkpoint_subdir']}/inference_result.json"
                   + (f" -> {action['summary_name']}" if action["summary_name"] else ""))
+            if action.get("predictions"):
+                print(f"    and fold*/{action['predictions']} -> cv_{os.path.basename(action['predictions'])}")
 
 
 def main(argv=None):

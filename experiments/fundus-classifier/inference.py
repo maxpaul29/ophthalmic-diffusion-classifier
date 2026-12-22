@@ -17,6 +17,7 @@ from nets.swin import Swin2D
 from dataset.fundus import FundusDataLoader
 from classifier.classifier import Classifier
 from utils.metrics import Accuracy, F1, Precision, Recall, AUC
+from utils.predictions import write_predictions_csv
 
 # Third party imports
 import torch
@@ -136,6 +137,14 @@ def main():
     with open(result_path, "w") as f:
         json.dump(merged, f, indent=2)
     print(f"Saved: {result_path}")
+
+    # One row per test image: label, prediction, score, patient and fold.
+    write_predictions_csv(
+        classifier.per_image_predictions,
+        project_root=config.project_root,
+        split_prefix=config.split_prefix or "fundus",
+        output_path=os.path.join(config.checkpoint_folder, "predictions.csv"),
+    )
 
 
 if __name__ == "__main__":

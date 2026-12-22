@@ -17,44 +17,62 @@ steps:
   - name: inference_n1
     script: inference
     params: {evaluation_per_stage: [1]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n1.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n1.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n1.csv", mode: copy}
 
   - name: inference_n3
     script: inference
     params: {evaluation_per_stage: [3]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n3.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n3.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n3.csv", mode: copy}
 
   - name: inference_n5
     script: inference
     params: {evaluation_per_stage: [5]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n5.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n5.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n5.csv", mode: copy}
 
   - name: inference_n11
     script: inference
     params: {evaluation_per_stage: [11]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n11.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n11.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n11.csv", mode: copy}
 
   - name: inference_n25
     script: inference
     params: {evaluation_per_stage: [25]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n25.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n25.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n25.csv", mode: copy}
 
   - name: inference_n51
     script: inference
     params: {evaluation_per_stage: [51]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n51.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n51.csv", mode: copy}
 
   - name: inference_n101
     script: inference
     params: {evaluation_per_stage: [101]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n101.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n101.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n101.csv", mode: copy}
 
   - name: inference_n251
     script: inference
     params: {evaluation_per_stage: [251]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n251.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n251.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n251.csv", mode: copy}
 
   - name: inference_n501
     script: inference
     params: {evaluation_per_stage: [501]}
-    collect: [{from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}]
+    collect:
+      - {from: "${OUTPUT_DIR}/best_checkpoint/inference_result.json", to: "${OUTPUT_DIR}/inference_result_n501.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/predictions_n501.csv", mode: copy}

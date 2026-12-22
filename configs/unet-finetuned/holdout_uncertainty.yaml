@@ -23,3 +23,4 @@ steps:
       uncertainty_estimation: true
     collect:
       - {from: "${OUTPUT_DIR}/best_checkpoint/uncertainty_predictions.json", to: "${OUTPUT_DIR}/uncertainty_results_n501/uncertainty_predictions.json", mode: copy}
+      - {from: "${OUTPUT_DIR}/best_checkpoint/predictions.csv", to: "${OUTPUT_DIR}/uncertainty_results_n501/predictions.csv", mode: copy}

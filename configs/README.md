@@ -98,6 +98,58 @@ To only re-evaluate published checkpoints (no training), unpack them as describe
 [Section 4](#4-checkpoint-layout) and run the inference/explain steps, e.g.
 `python run.py configs/unet-finetuned/holdout.yaml --steps inference_n51`.
 
+### Per-image predictions (`predictions.csv`)
+
+Every inference step (diffusion classifier and ResNet50) writes, next to
+`inference_result.json`, a table with one row per test image
+(`utils/predictions.py`):
+
+| Column | Content |
+|---|---|
+| `image_name` | image path as in the split CSV |
+| `patient_id` | patient key used to build the folds (`patient_key()` in `create_drusen_cv_splits.py`) |
+| `fold` | fold index for `drusen-fold{i}`, empty for the hold-out split |
+| `label`, `pred`, `correct` | true class (1 = Drusen), predicted class, 1 if both agree |
+| `score` | positive-class probability (diffusion: softmax over the negative mean reconstruction errors; ResNet50: softmax over the logits); the AUC is computed from it |
+| `votes_0`, `votes_1`, `n_evaluations` | votes per class of the majority vote and N (diffusion only) |
+| `uncertainty` | Bernoulli variance p(1−p) of the winning vote share (diffusion only), the same value as in `uncertainty_predictions.json` |
+
+The rows follow the order of the split CSV (the test loader does not shuffle); every label
+is checked against the CSV, so a misaligned table cannot be written. The configs copy the
+table to `predictions_n{N}.csv` next to `inference_result_n{N}.json`, and the `aggregate`
+step joins the folds into one table per cross-validation in `cv_root`
+(`cv_predictions_n51.csv`, `cv_predictions_n501.csv`; ResNet50: `cv_predictions.csv`), with
+every test image of the 10 folds exactly once. The tables contain clinic file names and
+patient keys; they stay with the checkpoints and are excluded from the repository by
+`.gitignore`.
+
+Writing the table does not change any prediction or metric: the votes and scores are values
+the classifier computed anyway, and no extra random numbers are drawn (tested against the
+previous code with the same seed).
+
+**Creating the tables for the archived runs.** The reported runs were evaluated before this
+table existed. Re-running only their inference steps with the existing checkpoints creates
+the tables (no training; a few minutes per fold for N=501):
+
+```bash
+python run.py configs/unet-finetuned/cv.yaml --steps inference_n51,aggregate
+python run.py configs/unet-finetuned/cv_eval_n501.yaml
+python run.py configs/unet-scratch/cv.yaml --steps inference_n51,aggregate
+python run.py configs/unet-scratch/cv_eval_n501.yaml
+python run.py configs/baseline-resnet50/cv.yaml --steps inference,aggregate
+
+python run.py configs/unet-finetuned/holdout.yaml --steps inference_n51
+python run.py configs/unet-finetuned/holdout_sampling_sweep.yaml
+python run.py configs/unet-finetuned/holdout_uncertainty.yaml
+python run.py configs/unet-scratch/holdout.yaml --steps inference_n51,inference_n501
+python run.py configs/baseline-resnet50/holdout.yaml --steps inference
+```
+
+These runs also overwrite the per-fold `inference_result.json` and the CV summaries in the
+checkpoint folders. Their metrics must equal the archived ones in `results/`
+(`10_fold_cv_summary_*.json`, `inference_result_n*.json`); this is at the same time the
+check that evaluating a checkpoint is reproducible (see the README, *Reproducibility*).
+
 ---
 
 ## 2. File format
@@ -121,6 +173,7 @@ cross_validation:                 # optional: run all steps once per fold
     cv_root: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-holdout
     checkpoint_subdir: best_checkpoint
     summary_name: cv_summary_n51.json       # copy of cv_summary.json under this name
+    predictions: predictions_n51.csv        # per-image table of each fold, joined into cv_predictions_n51.csv
 
 steps:                            # executed in this order
   - name: finetune                # name used by --steps

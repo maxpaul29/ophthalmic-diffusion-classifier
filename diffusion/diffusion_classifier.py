@@ -644,6 +644,11 @@ class DiffusionClassifier(nn.Module):
         val_samples = []
         batches = []
         predictions = []
+        # Per-image record of every classified sample, in dataloader order (label,
+        # predicted class, positive-class score, votes per class). Kept on the object
+        # instead of being returned, so the return value of evaluate() is unchanged;
+        # inference scripts write it to predictions.csv (utils/predictions.py).
+        self.per_image_predictions = []
 
         # Make a progress bar
         progress_bar = tqdm(val_dataloader, desc="Evaluating")
@@ -656,11 +661,19 @@ class DiffusionClassifier(nn.Module):
             p = batch["prompt"] if "prompt" in batch.keys() else None
 
             if classification:
+                # The optional outputs (uncertainty, votes) are derived from values that
+                # classify() computes anyway; requesting them draws no extra random numbers,
+                # so predictions and metrics are the same with or without them.
+                majority = self.config.majority_voting
+                outputs = self.classify(
+                    x, p, majority=majority,
+                    return_scores=True, return_uncertainty=collect_uncertainty,
+                    return_votes=majority
+                )
+                sample, scores = outputs[0], outputs[1]
+                uncertainty = outputs[2] if collect_uncertainty else None
+                votes = outputs[-1] if majority else None
                 if collect_uncertainty:
-                    sample, scores, uncertainty = self.classify(
-                        x, p, majority=self.config.majority_voting,
-                        return_scores=True, return_uncertainty=True
-                    )
                     for true_label, pred_label, u in zip(p.tolist(), sample.tolist(), uncertainty.tolist()):
                         predictions.append({
                             "true": int(true_label),
@@ -668,8 +681,13 @@ class DiffusionClassifier(nn.Module):
                             "correct": int(true_label) == int(pred_label),
                             "uncertainty": float(u),
                         })
-                else:
-                    sample, scores = self.classify(x, p, majority=self.config.majority_voting, return_scores=True)
+                for k in range(sample.shape[0]):
+                    self.per_image_predictions.append({
+                        "label": int(p[k]),
+                        "pred": int(sample[k]),
+                        "score": float(scores[k]),
+                        "votes": [int(v) for v in votes[k].tolist()] if votes is not None else None,
+                    })
             else:
                 sample = self.sample(x, p, from_t)
                 scores = None
@@ -782,7 +800,7 @@ class DiffusionClassifier(nn.Module):
         return (metric_output, val_samples, batches, predictions) if metrics is not None else (val_samples, batches, predictions)
     
     @torch.no_grad()
-    def classify(self, x, text=None, majority=True, return_scores=False, return_uncertainty=False):
+    def classify(self, x, text=None, majority=True, return_scores=False, return_uncertainty=False, return_votes=False):
         """
         A function to perform classification.
 
@@ -802,12 +820,16 @@ class DiffusionClassifier(nn.Module):
             parameter p = winning_votes / N. The returned uncertainty is the
             variance of that Bernoulli distribution, p * (1 - p), which is 0
             for a unanimous vote and maximal (0.25) for an evenly split vote.
+        return_votes (bool): If True (requires majority=True), additionally
+            return the number of votes per class of the final stage, shape
+            (BS, classes); the votes of a sample sum to N.
 
         Returns:
         classes (torch.Tensor): The predicted classes.
         scores (torch.Tensor): (only if return_scores) p(c=1|x), shape (BS,).
         uncertainty (torch.Tensor): (only if return_uncertainty) Bernoulli
             variance of the winning-class vote share, shape (BS,).
+        votes (torch.Tensor): (only if return_votes) votes per class, shape (BS, classes).
         """
         assert self.encoder_type is not None, "Encoder must be provided for classification."
         assert len(self.config.evaluation_per_stage) == self.config.n_stages, "Number of evaluations per stage must match the number of stages."
@@ -901,6 +923,10 @@ class DiffusionClassifier(nn.Module):
             p = winning_votes / stage_end
             uncertainty = p * (1 - p)
             outputs.append(uncertainty)
+
+        if return_votes:
+            assert majority, "return_votes requires majority=True (votes are only tallied in that branch)."
+            outputs.append(votes)
 
         return outputs[0] if len(outputs) == 1 else tuple(outputs)
     

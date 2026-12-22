@@ -587,6 +587,19 @@ The README previously only stated that every run uses `seed: 42`. The Reproducib
 ## 3.17 Removal of the CheXpert Comparison Images
 
 `experiments/chexpert-unet/inference_images/` contained 50 images (`active/`, `inactive/`) from an early CheXpert inference/explanation run made in June 2026 as a sanity check of the original framework. They were not part of the original repository, are not used in the thesis or paper, and are derived from CheXpert images, whose data use agreement restricts redistribution. They were removed; the CheXpert code itself is unchanged upstream code.
+
+---
+
+## 3.18 Per-Image Prediction Tables
+
+Until now, only aggregated metrics were stored per evaluation (`inference_result.json`, and for the hold-out uncertainty run label, prediction and uncertainty without the image name). Per-image analyses — paired comparisons between the models on the same images, bootstrap confidence intervals, pooled ROC curves over all folds, uncertainty analyses on the whole cross-validation, patient-level evaluation — need one row per image.
+
+* `DiffusionClassifier.classify()` can additionally return the votes per class (`return_votes`), and `evaluate()` records label, predicted class, positive-class score and votes of every classified image (`per_image_predictions`). `Classifier.evaluate()` (ResNet50) records label, predicted class and softmax score. Both values were computed before and are now kept; no random numbers are added, so predictions and metrics are unchanged. This was tested by running the old and new `evaluate()` with the same seed on synthetic data (identical predictions, scores, metric inputs and uncertainty JSON for N = 1, 7, 51).
+* `utils/predictions.py` writes them as `predictions.csv` next to `inference_result.json`, adding image name, patient id (`patient_key()` of the split script) and fold from the split CSV; each label is checked against the CSV.
+* The configs copy the table to `predictions_n{N}.csv`; the `aggregate` step (new key `predictions`) joins the folds into `cv_predictions_*.csv` and checks that every image occurs once and all folds used the same N. Folds evaluated before this change are skipped with a note.
+* The tables contain clinic file names and patient keys and are excluded from the repository (`.gitignore`).
+
+For the archived runs, the tables are created by re-running only the inference steps with the existing checkpoints (commands in `configs/README.md`); their metrics must equal the archived results.
 ---
 
 # 4. Baseline Classifier
