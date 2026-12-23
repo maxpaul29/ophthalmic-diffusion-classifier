@@ -580,7 +580,7 @@ An early attempt at Phase-1 pretraining on the clinical PC used the private non-
 
 ## 3.16 Documentation of Seeds and Determinism
 
-The README previously only stated that every run uses `seed: 42`. The Reproducibility section now states what the seed covers: splits and offline augmentation are exactly reproducible; every training, fine-tuning, baseline and evaluation script seeds Python, NumPy and PyTorch via `accelerate.utils.set_seed`; training is not bit-for-bit reproducible on the GPU (non-deterministic default kernels, fp16 mixed precision), while evaluating a given checkpoint is expected to repeat its results on the same hardware and software. No code was changed; in particular no deterministic GPU mode was added, because the reported runs were made without it.
+The README previously only stated that every run uses `seed: 42`. The Reproducibility section now states what the seed covers: splits and offline augmentation are exactly reproducible; every training, fine-tuning, baseline and evaluation script seeds Python, NumPy and PyTorch via `accelerate.utils.set_seed`; training is not bit-for-bit reproducible on the GPU (non-deterministic default kernels, fp16 mixed precision), while evaluating a given checkpoint repeats its results on the same hardware and software (verified later by re-running all evaluations, Section 3.18). No code was changed; in particular no deterministic GPU mode was added, because the reported runs were made without it.
 
 ---
 
@@ -599,7 +599,7 @@ Until now, only aggregated metrics were stored per evaluation (`inference_result
 * The configs copy the table to `predictions_n{N}.csv`; the `aggregate` step (new key `predictions`) joins the folds into `cv_predictions_*.csv` and checks that every image occurs once and all folds used the same N. Folds evaluated before this change are skipped with a note.
 * The tables contain clinic file names and patient keys and are excluded from the repository (`.gitignore`).
 
-For the archived runs, the tables are created by re-running only the inference steps with the existing checkpoints (commands in `configs/README.md`); their metrics must equal the archived results.
+For the archived runs, the tables were created by re-running only the inference steps with the existing checkpoints (commands in `configs/README.md`). All 16 compared results — the three cross-validations, every hold-out run including the sampling sweep, and the per-image uncertainties — were identical to the archived results, AUC included. This also verifies that evaluating a checkpoint is reproducible (Section 3.16), which had only been expected until then.
 ---
 
 # 4. Baseline Classifier

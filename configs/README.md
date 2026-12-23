@@ -73,7 +73,8 @@ Key facts of the run used in the thesis (SLURM job 456118, log
 - Checkpoint selection: no classification metrics (split prefix contains "pretrain"); every
   2 epochs and in the last epoch the validation loss is computed on the first 9 validation
   batches (1,152 of the 8,527 images, same images each time). Best: epoch 29, validation loss
-  0.000289 — this checkpoint is `${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint`.
+  0.000289 — this checkpoint is `${CHECKPOINT_ROOT}/pretrain-mogon/best_checkpoint` (checked: its
+  `experiment_state.pth` records `epoch: 30`, i.e. after epoch index 29, and `best_metric: 0.000289`).
 - A later continuation of this run to 50 epochs (job 519942) was an additional experiment;
   its checkpoint is not used by any experiment on this branch.
 
@@ -149,6 +150,11 @@ These runs also overwrite the per-fold `inference_result.json` and the CV summar
 checkpoint folders. Their metrics must equal the archived ones in `results/`
 (`10_fold_cv_summary_*.json`, `inference_result_n*.json`); this is at the same time the
 check that evaluating a checkpoint is reproducible (see the README, *Reproducibility*).
+They were run on the clinical PC in December 2026: all 16 compared results (the three
+cross-validations, all hold-out runs including the sampling sweep, and the per-image
+uncertainties) were identical to the archive, so the per-image tables belong exactly to
+the reported numbers. The cross-validation from scratch with N=51 had no archived summary;
+its table and summary are new.
 
 ---
 
