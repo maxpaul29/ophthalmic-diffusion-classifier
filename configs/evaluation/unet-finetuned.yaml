@@ -1,0 +1,48 @@
+# Fine-tuned diffusion classifier — evaluation of the 10 fold checkpoints for the pooled analyses
+#
+#   python run.py configs/evaluation/unet-finetuned.yaml --steps test,valid
+#   python run.py configs/evaluation/unet-finetuned.yaml --steps corners,rotated_black,rotated_reflect
+#
+# Requires the checkpoints of configs/unet-finetuned/cv.yaml (no training here). Writes only below
+# ${CHECKPOINT_ROOT}/evaluation; nothing next to the checkpoints is changed.
+# The corner-test steps need the images of dataset/make_corner_test.py.
+
+extends: ../base/unet.yaml
+
+description: >
+  Evaluates every fold's best checkpoint on its test and validation split with N=501
+  and on three modified versions of the test images (corner test). The tables are analysed with
+  results/general-scripts/evaluate_predictions.py and evaluate_corner_test.py.
+
+output_dir: ${CHECKPOINT_ROOT}/evaluation/unet-finetuned/fold${FOLD}
+
+params:
+  checkpoint_folder: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-holdout/fold${FOLD}/best_checkpoint
+  evaluation_per_stage: [501]
+  save_draws: true                  # also keep every single evaluation (predictions_draws.npz)
+
+cross_validation:
+  k_folds: 10
+  params:
+    split_prefix: drusen-fold${FOLD}
+
+steps:
+  - name: test
+    script: inference
+    params: {result_dir: "${OUTPUT_DIR}/test"}
+
+  - name: valid
+    script: inference
+    params: {result_dir: "${OUTPUT_DIR}/valid", eval_split: valid}
+
+  - name: corners
+    script: inference
+    params: {result_dir: "${OUTPUT_DIR}/corners", eval_csv: "${DATA_ROOT}/corner_test/corners-fold${FOLD}.csv"}
+
+  - name: rotated_black
+    script: inference
+    params: {result_dir: "${OUTPUT_DIR}/rotated_black", eval_csv: "${DATA_ROOT}/corner_test/rotated_black-fold${FOLD}.csv"}
+
+  - name: rotated_reflect
+    script: inference
+    params: {result_dir: "${OUTPUT_DIR}/rotated_reflect", eval_csv: "${DATA_ROOT}/corner_test/rotated_reflect-fold${FOLD}.csv"}

@@ -50,6 +50,19 @@ All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 | [`unet-scratch/holdout.yaml`](unet-scratch/holdout.yaml) | `train`, `inference_n51`, `inference_n501` | Training from scratch (**700** epochs, lr 1e-4) | `results/fundus-unet/training-from-scratch/hold_out_results/` |
 | [`baseline-resnet50/holdout.yaml`](baseline-resnet50/holdout.yaml) | `train`, `inference` | ResNet50 from ImageNet weights (100 epochs) | `results/fundus-classifier/res-net-50/hold_out_results/` |
 
+### Pooled evaluation of the cross-validations (paper)
+
+| Config | Steps (per fold) | What it does |
+|---|---|---|
+| [`evaluation/unet-finetuned.yaml`](evaluation/unet-finetuned.yaml) | `test`, `valid`, `corners`, `rotated_black`, `rotated_reflect` | Evaluates the fold checkpoints of `unet-finetuned/cv.yaml` with N=501 and keeps every single evaluation |
+| [`evaluation/unet-scratch.yaml`](evaluation/unet-scratch.yaml) | `test`, `valid` | Same for `unet-scratch/cv.yaml` |
+| [`evaluation/baseline-resnet50.yaml`](evaluation/baseline-resnet50.yaml) | `test`, `valid`, `corners`, `rotated_black`, `rotated_reflect` | Same for `baseline-resnet50/cv.yaml` |
+
+They train nothing and write only to `${CHECKPOINT_ROOT}/evaluation/<model>/fold{i}/<step>/`. The
+last three steps are the corner test and need the images made by `dataset/make_corner_test.py`.
+The tables are analysed with `evaluate_predictions.py` and `evaluate_corner_test.py` in
+`results/general-scripts/` (usage and definitions in the scripts).
+
 Inference steps accept four optional parameters, which no training config sets: `eval_split`
 (`valid` instead of the test split), `eval_csv` (an own image list `image_name,target`),
 `result_dir` (where the results go; default: next to the checkpoint) and `save_draws`
