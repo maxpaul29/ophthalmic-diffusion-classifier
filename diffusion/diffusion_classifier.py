@@ -661,18 +661,22 @@ class DiffusionClassifier(nn.Module):
             p = batch["prompt"] if "prompt" in batch.keys() else None
 
             if classification:
-                # The optional outputs (uncertainty, votes) are derived from values that
+                # The optional outputs (uncertainty, votes, errors) are derived from values that
                 # classify() computes anyway; requesting them draws no extra random numbers,
                 # so predictions and metrics are the same with or without them.
                 majority = self.config.majority_voting
                 outputs = self.classify(
                     x, p, majority=majority,
                     return_scores=True, return_uncertainty=collect_uncertainty,
-                    return_votes=majority
+                    return_votes=majority, return_errors=True
                 )
                 sample, scores = outputs[0], outputs[1]
                 uncertainty = outputs[2] if collect_uncertainty else None
-                votes = outputs[-1] if majority else None
+                errors, timesteps = outputs[-2].cpu(), outputs[-1]
+                votes = outputs[-3] if majority else None
+                # Mean error per class: the score is the softmax of its negative, which can
+                # saturate at 0 or 1; the errors themselves keep the full ranking.
+                mean_errors = errors.double().mean(dim=2)
                 if collect_uncertainty:
                     for true_label, pred_label, u in zip(p.tolist(), sample.tolist(), uncertainty.tolist()):
                         predictions.append({
@@ -687,7 +691,11 @@ class DiffusionClassifier(nn.Module):
                         "pred": int(sample[k]),
                         "score": float(scores[k]),
                         "votes": [int(v) for v in votes[k].tolist()] if votes is not None else None,
+                        "mean_errors": mean_errors[k].tolist(),
                     })
+                    if self.config.save_draws:
+                        self.per_image_predictions[-1]["errors"] = errors[k].numpy()
+                        self.per_image_predictions[-1]["timesteps"] = timesteps[k].numpy()
             else:
                 sample = self.sample(x, p, from_t)
                 scores = None
@@ -800,7 +808,7 @@ class DiffusionClassifier(nn.Module):
         return (metric_output, val_samples, batches, predictions) if metrics is not None else (val_samples, batches, predictions)
     
     @torch.no_grad()
-    def classify(self, x, text=None, majority=True, return_scores=False, return_uncertainty=False, return_votes=False):
+    def classify(self, x, text=None, majority=True, return_scores=False, return_uncertainty=False, return_votes=False, return_errors=False):
         """
         A function to perform classification.
 
@@ -823,6 +831,9 @@ class DiffusionClassifier(nn.Module):
         return_votes (bool): If True (requires majority=True), additionally
             return the number of votes per class of the final stage, shape
             (BS, classes); the votes of a sample sum to N.
+        return_errors (bool): If True, additionally return the reconstruction
+            error of every single evaluation, shape (BS, classes, N), and the
+            timesteps they were drawn at, shape (BS, N).
 
         Returns:
         classes (torch.Tensor): The predicted classes.
@@ -830,6 +841,7 @@ class DiffusionClassifier(nn.Module):
         uncertainty (torch.Tensor): (only if return_uncertainty) Bernoulli
             variance of the winning-class vote share, shape (BS,).
         votes (torch.Tensor): (only if return_votes) votes per class, shape (BS, classes).
+        errors, timesteps (torch.Tensor): (only if return_errors) see above.
         """
         assert self.encoder_type is not None, "Encoder must be provided for classification."
         assert len(self.config.evaluation_per_stage) == self.config.n_stages, "Number of evaluations per stage must match the number of stages."
@@ -842,6 +854,8 @@ class DiffusionClassifier(nn.Module):
 
         errors = torch.full((BS, self.config.classes, evaluation_per_stage[-1]), torch.inf).to(x.device) # Store the errors for each class Originally set to 10000. 
 
+        timesteps = torch.full((BS, evaluation_per_stage[-1]), torch.nan) # t of every evaluation, for return_errors
+
         classes = torch.arange(self.config.classes).repeat(BS, 1).to(x.device) # of shape (BS, classes)
         
         for i in range(self.config.n_stages):
@@ -852,6 +866,7 @@ class DiffusionClassifier(nn.Module):
             for j in tqdm(range(stage_start, stage_end)):
                 # Sampling timepoint t and image at time t
                 t = torch.rand(BS)
+                timesteps[:, j] = t
                 logsnr_t = self.schedule(t).to(x.device)
                 alpha_t = torch.sqrt(torch.sigmoid(logsnr_t)).view(-1, 1, 1, 1).to(x.device)
                 sigma_t = torch.sqrt(torch.sigmoid(-logsnr_t)).view(-1, 1, 1, 1).to(x.device)
@@ -927,6 +942,9 @@ class DiffusionClassifier(nn.Module):
         if return_votes:
             assert majority, "return_votes requires majority=True (votes are only tallied in that branch)."
             outputs.append(votes)
+
+        if return_errors:
+            outputs.extend([errors, timesteps])
 
         return outputs[0] if len(outputs) == 1 else tuple(outputs)
     

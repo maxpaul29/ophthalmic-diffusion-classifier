@@ -180,6 +180,7 @@ class Classifier(nn.Module):
                         "pred": int(preds[k]),
                         "score": float(scores[k]),
                         "votes": None,
+                        "logits": [float(v) for v in logits[k]],
                     })
             if stop_idx is not None and idx == stop_idx:
                 break

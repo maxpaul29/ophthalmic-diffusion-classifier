@@ -7,7 +7,7 @@ from torchvision import transforms
 from utils.wavelet import wavelet_dec_2
 
 class FundusDataset(Dataset):
-    def __init__(self, data_path, split="train", wavelet_transform=False, image_size=(256,256), split_prefix="fundus"):
+    def __init__(self, data_path, split="train", wavelet_transform=False, image_size=(256,256), split_prefix="fundus", csv_path=None):
         """
         Args:
             data_path (str): Path to the Fundus dataset.
@@ -19,6 +19,8 @@ class FundusDataset(Dataset):
                 Kaggle fundus data or "drusen" / "drusen-fold{i}" for the Drusen set
                 (the Phase-1 pretraining split "pretrain-mogon" is on the
                 drusen-mogon branch).
+            csv_path (str): Optional: read this image list (columns image_name,target)
+                instead of the split CSV.
 
         Note:
             Everything is derived from the train split.
@@ -32,7 +34,9 @@ class FundusDataset(Dataset):
         self.img_dir = os.path.join(self.data_path, "train")
 
         # Load the requested split CSV (split_prefix selects which experiment's splits)
-        if split in ("train", "valid", "test"):
+        if csv_path is not None:
+            self.data = pl.read_csv(csv_path)
+        elif split in ("train", "valid", "test"):
             self.data = pl.read_csv(f"dataset/splits/{split_prefix}-{split}.csv")
         else:
             raise ValueError(f"Unknown split '{split}', expected one of train/valid/test")
@@ -140,3 +144,30 @@ class FundusDataLoader:
 
     def get_test_loader(self):
         return self.test_loader
+
+    def get_eval_loader(self, eval_split=None, eval_csv=None, evaluation_batches=None):
+        """
+        Loader for inference.py: the test split unless the CONFIG names another split
+        (eval_split: "valid") or an own image list (eval_csv: path of a CSV with the
+        columns image_name,target). None of these loaders shuffles.
+        """
+        if eval_csv:
+            if eval_split:
+                raise ValueError("Set either eval_split or eval_csv, not both")
+            dataset = FundusDataset(data_path=self.data_path, split="test", csv_path=eval_csv,
+                                    wavelet_transform=self.test_dataset.wavelet_transform,
+                                    image_size=self.test_dataset.image_size)
+            loader = DataLoader(dataset, batch_size=self.batch_size, collate_fn=self.collate_fn,
+                                shuffle=False, num_workers=self.num_workers, pin_memory=True,
+                                persistent_workers=True)
+        elif eval_split in (None, "", "test"):
+            loader = self.test_loader
+        elif eval_split == "valid":
+            loader = self.val_loader
+        else:
+            raise ValueError(f"eval_split must be 'test' or 'valid', got {eval_split!r}")
+        # evaluate() stops after batch index evaluation_batches; fail now instead of
+        # after the whole evaluation if that would cut the image list short.
+        if evaluation_batches is not None and len(loader) > evaluation_batches + 1:
+            raise ValueError(f"{len(loader)} batches to evaluate, but evaluation_batches={evaluation_batches}")
+        return loader

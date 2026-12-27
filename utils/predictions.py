@@ -22,6 +22,14 @@ Columns:
     votes_0/1      votes per class of the majority vote (diffusion only)
     n_evaluations  N, the number of evaluations per class (diffusion only)
     uncertainty    Bernoulli variance p(1-p) of the winning vote share (diffusion only)
+    error_0/1      mean reconstruction error per class over the N evaluations (diffusion
+                   only); score = softmax of the negative errors, but unlike the score
+                   they do not saturate at 0 or 1
+    logit_0/1      logits per class (ResNet50 only); score = their softmax
+
+With the CONFIG key save_draws, the diffusion classifier also writes
+predictions_draws.npz (no names or patient keys): errors (images, classes, N),
+timesteps (images, N) and labels, rows in the order of predictions.csv.
 
 The table contains clinic file names and patient keys; it is written next to the
 checkpoints and is not part of the repository (see .gitignore).
@@ -33,8 +41,11 @@ import os
 import re
 from pathlib import Path
 
+import numpy as np
+
 COLUMNS = ["image_name", "patient_id", "fold", "label", "pred", "correct", "score",
-           "votes_0", "votes_1", "n_evaluations", "uncertainty"]
+           "votes_0", "votes_1", "n_evaluations", "uncertainty",
+           "error_0", "error_1", "logit_0", "logit_1"]
 
 _SPLIT_HELPERS = None
 
@@ -62,14 +73,14 @@ def fold_of(split_prefix):
     return int(match.group(1)) if match else ""
 
 
-def read_split(project_root, split_prefix, split="test"):
-    path = os.path.join(project_root, "dataset", "splits", f"{split_prefix}-{split}.csv")
+def read_split(project_root, split_prefix, split="test", csv_path=None):
+    path = csv_path or os.path.join(project_root, "dataset", "splits", f"{split_prefix}-{split}.csv")
     with open(path, newline="") as f:
         return path, list(csv.DictReader(f))
 
 
-def build_rows(records, project_root, split_prefix, split="test"):
-    split_path, split_rows = read_split(project_root, split_prefix, split)
+def build_rows(records, project_root, split_prefix, split="test", csv_path=None):
+    split_path, split_rows = read_split(project_root, split_prefix, split, csv_path)
     if len(records) != len(split_rows):
         raise ValueError(
             f"{len(records)} predictions for {len(split_rows)} images in {split_path}; "
@@ -89,6 +100,8 @@ def build_rows(records, project_root, split_prefix, split="test"):
                             "uncertainty": share * (1 - share)}
         else:
             vote_columns = {"votes_0": "", "votes_1": "", "n_evaluations": "", "uncertainty": ""}
+        errors = record.get("mean_errors") or ["", ""]
+        logits = record.get("logits") or ["", ""]
         rows.append({
             "image_name": split_row["image_name"],
             "patient_id": patient_id(split_row["image_name"], project_root),
@@ -98,16 +111,29 @@ def build_rows(records, project_root, split_prefix, split="test"):
             "correct": int(record["label"] == record["pred"]),
             "score": record["score"],
             **vote_columns,
+            "error_0": errors[0], "error_1": errors[1],
+            "logit_0": logits[0], "logit_1": logits[1],
         })
     return rows
 
 
-def write_predictions_csv(records, project_root, split_prefix, output_path, split="test"):
-    """Write one row per test image to output_path; returns the number of rows."""
-    rows = build_rows(records, project_root, split_prefix, split)
+def write_predictions_csv(records, project_root, split_prefix, output_path, split="test", csv_path=None):
+    """Write one row per evaluated image to output_path; returns the number of rows."""
+    rows = build_rows(records, project_root, split_prefix, split, csv_path)
     with open(output_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
     print(f"Saved: {output_path} ({len(rows)} images)")
     return len(rows)
+
+
+def write_draws(records, output_path):
+    """Write the error and timestep of every single evaluation (CONFIG key save_draws)."""
+    np.savez_compressed(
+        output_path,
+        errors=np.stack([r["errors"] for r in records]).astype(np.float32),
+        timesteps=np.stack([r["timesteps"] for r in records]).astype(np.float32),
+        labels=np.array([r["label"] for r in records]),
+    )
+    print(f"Saved: {output_path}")

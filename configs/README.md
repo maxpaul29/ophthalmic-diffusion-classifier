@@ -50,6 +50,11 @@ All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 | [`unet-scratch/holdout.yaml`](unet-scratch/holdout.yaml) | `train`, `inference_n51`, `inference_n501` | Training from scratch (**700** epochs, lr 1e-4) | `results/fundus-unet/training-from-scratch/hold_out_results/` |
 | [`baseline-resnet50/holdout.yaml`](baseline-resnet50/holdout.yaml) | `train`, `inference` | ResNet50 from ImageNet weights (100 epochs) | `results/fundus-classifier/res-net-50/hold_out_results/` |
 
+Inference steps accept four optional parameters, which no training config sets: `eval_split`
+(`valid` instead of the test split), `eval_csv` (an own image list `image_name,target`),
+`result_dir` (where the results go; default: next to the checkpoint) and `save_draws`
+(diffusion only: write `predictions_draws.npz` with the error and timestep of every evaluation).
+
 ### Phase-1 pretraining — on the `drusen-mogon` branch
 
 The pretraining that produced the `pretrain-mogon` checkpoint, the starting point of all
@@ -114,6 +119,8 @@ Every inference step (diffusion classifier and ResNet50) writes, next to
 | `score` | positive-class probability (diffusion: softmax over the negative mean reconstruction errors; ResNet50: softmax over the logits); the AUC is computed from it |
 | `votes_0`, `votes_1`, `n_evaluations` | votes per class of the majority vote and N (diffusion only) |
 | `uncertainty` | Bernoulli variance p(1−p) of the winning vote share (diffusion only), the same value as in `uncertainty_predictions.json` |
+| `error_0`, `error_1` | mean reconstruction error per class (diffusion only); `score` is the softmax of their negatives, but the errors do not saturate at 0 or 1 |
+| `logit_0`, `logit_1` | logits per class (ResNet50 only) |
 
 The rows follow the order of the split CSV (the test loader does not shuffle); every label
 is checked against the CSV, so a misaligned table cannot be written. The configs copy the

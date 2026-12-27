@@ -58,7 +58,12 @@ def main():
     
     train_loader = fundus.get_train_loader()
     val_loader = fundus.get_val_loader()
-    test_loader = fundus.get_test_loader()
+    # Optional CONFIG keys (all absent in the training configs): eval_split / eval_csv
+    # choose what is evaluated (default: test split), result_dir where the results go
+    # (default: next to the checkpoint).
+    result_dir = config.result_dir or config.checkpoint_folder
+    os.makedirs(result_dir, exist_ok=True)
+    eval_loader = fundus.get_eval_loader(config.eval_split, config.eval_csv, config.evaluation_batches)
 
     if config.backbone == "resnet":
         backbone = ResNet2D(
@@ -118,7 +123,7 @@ def main():
     val_loss, metric_output = classifier.inference(
         optimizer=optimizer,
         train_dataloader=train_loader,  # might not be used but provided for consistency
-        val_dataloader=test_loader,
+        val_dataloader=eval_loader,
         lr_scheduler=lr_scheduler,
         metrics=metrics,
         checkpoint_folder=config.checkpoint_folder,
@@ -127,23 +132,25 @@ def main():
     results = [{k: round(v.item(), 4) for k, v in d.items()} for d in metric_output]
     print("Inference Results:", results)
 
-    # Also write the results as JSON next to the checkpoint used for this run,
+    # Also write the results as JSON (default: next to the checkpoint used for this run),
     # so a cross-validation orchestrator (aggregate_cv_results.py) can read
     # each fold's metrics back in without parsing console output.
     merged = {}
     for d in results:
         merged.update(d)
-    result_path = os.path.join(config.checkpoint_folder, "inference_result.json")
+    result_path = os.path.join(result_dir, "inference_result.json")
     with open(result_path, "w") as f:
         json.dump(merged, f, indent=2)
     print(f"Saved: {result_path}")
 
-    # One row per test image: label, prediction, score, patient and fold.
+    # One row per evaluated image: label, prediction, score, patient and fold.
     write_predictions_csv(
         classifier.per_image_predictions,
         project_root=config.project_root,
         split_prefix=config.split_prefix or "fundus",
-        output_path=os.path.join(config.checkpoint_folder, "predictions.csv"),
+        output_path=os.path.join(result_dir, "predictions.csv"),
+        split=config.eval_split or "test",
+        csv_path=config.eval_csv,
     )
 
 

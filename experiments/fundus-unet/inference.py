@@ -14,7 +14,7 @@ from nets.unet import UNetCondition2D
 from dataset.fundus import FundusDataLoader
 from diffusion.diffusion_classifier import DiffusionClassifier
 from utils.metrics import Accuracy, F1, Precision, Recall, AUC
-from utils.predictions import write_predictions_csv
+from utils.predictions import write_draws, write_predictions_csv
 from utils.wavelet import wavelet_enc_2
 
 # Third party imports
@@ -124,7 +124,12 @@ def main():
 
     train_loader = data.get_train_loader()
     val_loader = data.get_val_loader()
-    test_loader = data.get_test_loader()
+    # Optional CONFIG keys (all absent in the training configs): eval_split / eval_csv
+    # choose what is evaluated (default: test split), result_dir where the results go
+    # (default: next to the checkpoint), save_draws keeps every single evaluation.
+    result_dir = config.result_dir or config.checkpoint_folder
+    os.makedirs(result_dir, exist_ok=True)
+    eval_loader = data.get_eval_loader(config.eval_split, config.eval_csv, config.evaluation_batches)
 
     # Define model - somewhat aligned with simple diffusion ImageNet 128 model
     unet = UNetCondition2D(
@@ -186,7 +191,7 @@ def main():
     # Train the model
     metric_output, _, _, predictions = diffusion_classifier.inference(
                         train_dataloader=train_loader,
-                        val_dataloader=test_loader,
+                        val_dataloader=eval_loader,
                         optimizer=optimizer,
                         lr_scheduler=lr_scheduler,
                         metrics=metrics,
@@ -199,28 +204,33 @@ def main():
     results = [{k: round(v.item(), 4) for k, v in d.items()} for d in metric_output]
     print(results)
 
-    # Also write the results as JSON next to the checkpoint used for this run,
+    # Also write the results as JSON (default: next to the checkpoint used for this run),
     # so a cross-validation orchestrator (aggregate_cv_results.py) can read
     # each fold's metrics back in without parsing console output.
     merged = {}
     for d in results:
         merged.update(d)
-    result_path = os.path.join(config.checkpoint_folder, "inference_result.json")
+    result_path = os.path.join(result_dir, "inference_result.json")
     with open(result_path, "w") as f:
         json.dump(merged, f, indent=2)
     print(f"Saved: {result_path}")
 
-    # One row per test image: label, prediction, score, votes, patient and fold.
+    # One row per evaluated image: label, prediction, score, votes, patient and fold.
     if config.classification:
         write_predictions_csv(
             diffusion_classifier.per_image_predictions,
             project_root=config.project_root,
             split_prefix=config.split_prefix or "fundus",
-            output_path=os.path.join(config.checkpoint_folder, "predictions.csv"),
+            output_path=os.path.join(result_dir, "predictions.csv"),
+            split=config.eval_split or "test",
+            csv_path=config.eval_csv,
         )
+        if config.save_draws:
+            write_draws(diffusion_classifier.per_image_predictions,
+                        os.path.join(result_dir, "predictions_draws.npz"))
 
     if collect_uncertainty:
-        predictions_path = os.path.join(config.checkpoint_folder, "uncertainty_predictions.json")
+        predictions_path = os.path.join(result_dir, "uncertainty_predictions.json")
         with open(predictions_path, "w") as f:
             json.dump(predictions, f, indent=2)
         print(f"Saved: {predictions_path}")

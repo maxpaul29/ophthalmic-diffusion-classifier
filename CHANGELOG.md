@@ -600,6 +600,17 @@ Until now, only aggregated metrics were stored per evaluation (`inference_result
 * The tables contain clinic file names and patient keys and are excluded from the repository (`.gitignore`).
 
 For the archived runs, the tables were created by re-running only the inference steps with the existing checkpoints (commands in `configs/README.md`). All 16 compared results — the three cross-validations, every hold-out run including the sampling sweep, and the per-image uncertainties — were identical to the archived results, AUC included. This also verifies that evaluating a checkpoint is reproducible (Section 3.16), which had only been expected until then.
+
+---
+
+## 3.19 Pooled Evaluation of the Cross-Validations
+
+Preparation of the additional paper experiments (corner test of the augmentation, pooled metrics with confidence intervals, operating points, calibration, uncertainty):
+
+* `predictions.csv` additionally contains the mean reconstruction error per class (diffusion) or the logits (ResNet50), because the softmax score can saturate at 0 or 1. With `save_draws`, the error and timestep of every single evaluation are stored, so one run with N=501 also gives the results for smaller N.
+* The inference scripts can evaluate the validation split (`eval_split`) or an own image list (`eval_csv`) and write to a separate folder (`result_dir`). Without these parameters they behave as before.
+* No prediction changes: old and new evaluation code were run with the same seed on synthetic data (diffusion with N = 1, 7, 51 and the baseline classifier); classes, scores, votes, metrics and, for the diffusion classifier, the state of the random generator afterwards are identical.
+
 ---
 
 # 4. Baseline Classifier
