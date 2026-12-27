@@ -1,0 +1,25 @@
+# Fine-tuned diffusion classifier with augmented non-Drusen images — 10-fold cross-validation.
+#
+#   python dataset/augment_non_drusen.py --data-path /data            # once, creates the images
+#   python run.py configs/unet-finetuned/cv_negaug.yaml
+#   python run.py configs/unet-finetuned/cv_negaug.yaml --start-fold 4    # resume
+#
+# Evaluation with N=501 on the fold checkpoints: configs/evaluation/unet-finetuned-negaug.yaml
+
+extends: cv.yaml
+
+description: >
+  Same training as cv.yaml (500 epochs, lr 1e-5, best checkpoint by validation F1), but on
+  dataset/splits/drusen-negaug-fold{i}-train.csv, in which the non-Drusen images are
+  augmented in the same proportion as the Drusen images. Validation and test images are
+  those of cv.yaml.
+
+results: none archived yet
+
+output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-negaug/fold${FOLD}
+
+cross_validation:
+  params:
+    split_prefix: drusen-negaug-fold${FOLD}
+  aggregate:
+    cv_root: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-negaug

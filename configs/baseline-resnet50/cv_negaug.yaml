@@ -1,0 +1,21 @@
+# Baseline ResNet50 with augmented non-Drusen images — 10-fold cross-validation.
+#
+#   python dataset/augment_non_drusen.py --data-path /data            # once, creates the images
+#   python run.py configs/baseline-resnet50/cv_negaug.yaml
+
+extends: cv.yaml
+
+description: >
+  Same training as cv.yaml, but on dataset/splits/drusen-negaug-fold{i}-train.csv, in which
+  the non-Drusen images are augmented in the same proportion as the Drusen images.
+  Validation and test images are those of cv.yaml.
+
+results: none archived yet
+
+output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-folds-negaug/fold${FOLD}
+
+cross_validation:
+  params:
+    split_prefix: drusen-negaug-fold${FOLD}
+  aggregate:
+    cv_root: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-folds-negaug

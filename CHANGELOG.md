@@ -614,6 +614,17 @@ Preparation of the additional paper experiments (corner test of the augmentation
 
 ---
 
+## 3.20 Augmentation of the Non-Drusen Training Images
+
+In the original folds, 9 of 10 Drusen training images are augmented (rotation with black corners, scaling, colour, elastic deformation), but no non-Drusen image is, so a model can take traces of the augmentation as a sign of Drusen. To test this, both classes can now be trained with the same share of augmented images:
+
+* `create_drusen_negaug_splits.py` writes the splits `drusen-negaug-fold{i}`: 90% of the non-Drusen training images are replaced by one augmented version; they are not multiplied, so the class balance is unchanged. Validation and test images are identical to `drusen-fold{i}`.
+* In folds 5 and 6, one non-Drusen training image is left out, because the Drusen image of the same patient (according to the file name) is in the validation set of fold 5 and in the test set of fold 6. The other folds contain the same images as before.
+* `dataset/augment_non_drusen.py` creates the images with the unchanged `augment()` of `augment_drusen.py`.
+* `configs/{unet-finetuned,baseline-resnet50}/cv_negaug.yaml` differ from `cv.yaml` only in the split and the output paths. The original splits, configs and results are unchanged.
+
+---
+
 # 4. Baseline Classifier
 
 A separate discriminative baseline pipeline was implemented to provide a comparison with the diffusion-based classifier.

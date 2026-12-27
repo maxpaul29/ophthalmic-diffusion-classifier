@@ -1,0 +1,17 @@
+# Evaluation of the fold checkpoints of configs/baseline-resnet50/cv_negaug.yaml, same steps as baseline-resnet50.yaml.
+#
+#   python run.py configs/evaluation/baseline-resnet50-negaug.yaml
+
+extends: baseline-resnet50.yaml
+
+description: >
+  As configs/evaluation/baseline-resnet50.yaml, for the models trained with augmented non-Drusen images.
+
+output_dir: ${CHECKPOINT_ROOT}/evaluation/baseline-resnet50-negaug/fold${FOLD}
+
+params:
+  checkpoint_folder: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-folds-negaug/fold${FOLD}/best_checkpoint_resnet50
+
+cross_validation:
+  params:
+    split_prefix: drusen-negaug-fold${FOLD}

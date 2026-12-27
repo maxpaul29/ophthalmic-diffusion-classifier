@@ -39,6 +39,14 @@ produced by another experiment and trains nothing itself.
 All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 [SPLITS.md](../dataset/splits/SPLITS.md)), which draw from the same image pool as the hold-out split.
 
+**Augmentation of both classes.** In the folds above only the Drusen images are augmented.
+[`unet-finetuned/cv_negaug.yaml`](unet-finetuned/cv_negaug.yaml) and
+[`baseline-resnet50/cv_negaug.yaml`](baseline-resnet50/cv_negaug.yaml) repeat the two trainings with
+the non-Drusen training images augmented in the same proportion (splits
+`drusen-negaug-fold{i}`, same validation and test images; everything else unchanged). Create
+the images once with `python dataset/augment_non_drusen.py --data-path /data`. Checkpoints go
+to `…/cv/10-folds-negaug/`. No results are archived yet.
+
 ### Fixed hold-out split (`dataset/splits/drusen-{train,valid,test}.csv`)
 
 | Config | Steps | What it does | Archived results |
@@ -57,6 +65,7 @@ All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 | [`evaluation/unet-finetuned.yaml`](evaluation/unet-finetuned.yaml) | `test`, `valid`, `corners`, `rotated_black`, `rotated_reflect` | Evaluates the fold checkpoints of `unet-finetuned/cv.yaml` with N=501 and keeps every single evaluation |
 | [`evaluation/unet-scratch.yaml`](evaluation/unet-scratch.yaml) | `test`, `valid` | Same for `unet-scratch/cv.yaml` |
 | [`evaluation/baseline-resnet50.yaml`](evaluation/baseline-resnet50.yaml) | `test`, `valid`, `corners`, `rotated_black`, `rotated_reflect` | Same for `baseline-resnet50/cv.yaml` |
+| `evaluation/unet-finetuned-negaug.yaml`, `evaluation/baseline-resnet50-negaug.yaml` | as above | Same for the two `cv_negaug.yaml` |
 
 They train nothing and write only to `${CHECKPOINT_ROOT}/evaluation/<model>/fold{i}/<step>/`. The
 last three steps are the corner test and need the images made by `dataset/make_corner_test.py`.
