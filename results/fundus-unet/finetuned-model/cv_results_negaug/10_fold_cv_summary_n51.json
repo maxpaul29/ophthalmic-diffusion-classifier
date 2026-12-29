@@ -1,0 +1,96 @@
+{
+  "per_fold": [
+    {
+      "accuracy": 0.8889,
+      "f1": 0.875,
+      "precision": 1.0,
+      "recall": 0.7778,
+      "auc": 0.963
+    },
+    {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "auc": 0.91
+    },
+    {
+      "accuracy": 0.8636,
+      "f1": 0.88,
+      "precision": 0.7857,
+      "recall": 1.0,
+      "auc": 0.9752
+    },
+    {
+      "accuracy": 0.8636,
+      "f1": 0.88,
+      "precision": 0.7857,
+      "recall": 1.0,
+      "auc": 0.9835
+    },
+    {
+      "accuracy": 0.8,
+      "f1": 0.7778,
+      "precision": 0.875,
+      "recall": 0.7,
+      "auc": 0.82
+    },
+    {
+      "accuracy": 0.9,
+      "f1": 0.9,
+      "precision": 0.9,
+      "recall": 0.9,
+      "auc": 0.91
+    },
+    {
+      "accuracy": 0.875,
+      "f1": 0.88,
+      "precision": 0.8462,
+      "recall": 0.9167,
+      "auc": 0.9792
+    },
+    {
+      "accuracy": 0.8846,
+      "f1": 0.8889,
+      "precision": 0.8571,
+      "recall": 0.9231,
+      "auc": 0.858
+    },
+    {
+      "accuracy": 0.9091,
+      "f1": 0.9,
+      "precision": 1.0,
+      "recall": 0.8182,
+      "auc": 0.9504
+    },
+    {
+      "accuracy": 0.9643,
+      "f1": 0.9655,
+      "precision": 0.9333,
+      "recall": 1.0,
+      "auc": 1.0
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.8949,
+      "std": 0.0554
+    },
+    "f1": {
+      "mean": 0.8947,
+      "std": 0.0586
+    },
+    "precision": {
+      "mean": 0.8983,
+      "std": 0.0834
+    },
+    "recall": {
+      "mean": 0.9036,
+      "std": 0.1066
+    },
+    "auc": {
+      "mean": 0.9349,
+      "std": 0.0592
+    }
+  }
+}
