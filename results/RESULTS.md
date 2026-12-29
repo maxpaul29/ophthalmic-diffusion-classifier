@@ -1,13 +1,26 @@
 # Results Directory Overview
 
-`results/` is the **archive of the results reported in the thesis**: metrics, logs, plots and
-selected images, copied here from the runs' output directories. Every result in it was produced
-by exactly one experiment config in [`configs/`](../configs/README.md); the table below says which.
+`results/` is the **archive of the results of the thesis and of the experiments added afterwards**:
+metrics, logs, plots and selected images, copied here from the runs' output directories. The
+[table below](#which-config-produced-which-result) says which experiment config in
+[`configs/`](../configs/README.md) produced which result.
 
 `run.py` never writes into `results/` — re-running an experiment writes to
 `${CHECKPOINT_ROOT}/<experiment>/` (see [configs/README.md, Section 4](../configs/README.md#4-checkpoint-layout)),
 so the archived results cannot be overwritten by accident. To compare a new run with the archive,
 compare the files listed in the column "Run output".
+
+## Where to look first
+
+| Results | Training data | Location |
+|---|---|---|
+| **Current: diffusion vs. ResNet50**, 10-fold CV pooled over 222 test images | both classes augmented | [summary below](#augmentation-of-both-classes-corner-test-and-pooled-evaluation), `cv-evaluation/negaug/` |
+| Comparison of the original with the new models | both | `cv-evaluation/original/`, `cv-evaluation/ablation-*/` |
+| Thesis: 10-fold CV (mean ± std over folds) | original (only Drusen augmented) | `cv_results/` of each model |
+| Thesis: hold-out split (20 test images), uncertainty, counterfactuals | original (only Drusen augmented) | `hold_out_results/` of each model |
+
+Results of one model are in the folder of that model (`cv_results/` = original training,
+`cv_results_negaug/` = both classes augmented); comparisons between models are in `cv-evaluation/`.
 
 Phase-1 pretraining (MOGON, unconditioned, ~426,000 public fundus images) is not part of this
 tree; its log (`scripts/logs/odc_456118.out`), loss plot and sample images are on the
@@ -77,7 +90,7 @@ Recorded here so that the archive can be read correctly. None of these affects a
   inference/explain read it), so some logs show folder names of other experiments. The checkpoint
   folders themselves were reorganised when the configs were introduced (old → new table in
   [configs/README.md, Section 4](../configs/README.md#4-checkpoint-layout)).
-- **N=51 cross-validation results** are only archived for the fine-tuned model
+- **N=51 cross-validation results** are only archived for the fine-tuned models
   (`10_fold_cv_summary_n51.json`); for the from-scratch model only the N=501 summary is archived.
 
 ---
@@ -131,10 +144,52 @@ to "Drusen" after the image was modified:
 - Every model was trained once per fold; the intervals do not include the variation between
   repeated trainings.
 
+**Operating points.** The default decisions of the two models lie at different points of their ROC curves,
+so their sensitivities are not directly comparable. Here the threshold is set to reach a specificity of
+90% or 95% on validation predictions (without patients of the respective test fold) and applied to the
+test images:
+
+| Model | Training data | Sensitivity (90% rule) | Specificity (90% rule) | Sensitivity (95% rule) | Specificity (95% rule) |
+|---|---|---|---|---|---|
+| ResNet50 | original | 0.919 [0.846, 0.975] | 0.910 [0.853, 0.963] | 0.829 [0.734, 0.911] | 0.955 [0.913, 0.991] |
+| ResNet50 | both classes augmented | 0.928 [0.871, 0.976] | 0.910 [0.852, 0.961] | 0.919 [0.860, 0.971] | 0.928 [0.874, 0.973] |
+| Diffusion (N=501) | original | 0.847 [0.758, 0.928] | 0.910 [0.853, 0.963] | 0.739 [0.644, 0.829] | 0.964 [0.925, 0.991] |
+| Diffusion (N=501) | both classes augmented | 0.892 [0.819, 0.956] | 0.910 [0.853, 0.958] | 0.811 [0.720, 0.891] | 0.973 [0.939, 1.000] |
+
+- With the 90% rule, the sensitivity advantage of the original diffusion classifier at the default
+  decision (+0.171 [+0.093, +0.257]) is gone (-0.072 [-0.175, +0.027]): it came mainly from a more
+  liberal threshold. For the new models the difference is -0.036 [-0.103, +0.027].
+- With the 95% rule, the new ResNet50 has the higher sensitivity (-0.108 [-0.190, -0.032], diffusion minus
+  ResNet50), but also the lower specificity on the test images, so this does not show a better model.
+
+**Calibration and uncertainty.** Calibrated = temperature scaling fitted on validation predictions; it does
+not change decisions. Uncertainty is the variance of the vote share (diffusion) or the softmax entropy
+(ResNet50). Error detection AUROC: how well it separates wrong from correct predictions (0.5 = chance).
+AURC: mean error rate over all shares of most certain images kept (lower is better).
+
+| Model | Training data | Brier, uncalibrated | Brier, calibrated | Error detection AUROC | AURC |
+|---|---|---|---|---|---|
+| ResNet50 | original | 0.102 [0.063, 0.146] | 0.089 [0.058, 0.123] | 0.830 [0.706, 0.925] | 0.042 [0.013, 0.086] |
+| ResNet50 | both classes augmented | 0.084 [0.047, 0.123] | 0.079 [0.046, 0.116] | 0.886 [0.835, 0.930] | 0.019 [0.008, 0.034] |
+| Diffusion (N=501) | original | 0.132 [0.119, 0.147] | 0.089 [0.065, 0.116] | 0.800 [0.721, 0.865] | 0.031 [0.016, 0.052] |
+| Diffusion (N=501) | both classes augmented | 0.109 [0.094, 0.125] | 0.075 [0.050, 0.103] | 0.870 [0.794, 0.928] | 0.022 [0.010, 0.039] |
+
+- The uncalibrated vote share of the diffusion classifier is too cautious; after calibration no difference
+  between the new models is demonstrated (-0.004 [-0.040, +0.031]).
+- Both new models are mostly less certain when they are wrong; no advantage of either is demonstrated
+  (error detection -0.016 [-0.108, +0.061]).
+
+**Number of evaluations N** (new diffusion classifier): accuracy 0.874 / 0.887 / 0.892 for N = 11 / 51 / 501.
+
+**From-scratch model** (original training data only, in `cv-evaluation/original/`): accuracy
+0.887 [0.833, 0.936], AUC 0.949 [0.912, 0.977]; fine-tuned minus from scratch
++0.005 [-0.051, +0.063] and +0.009 [-0.024, +0.044]. The two were trained with different learning rates, so this
+does not isolate the effect of the pretraining.
+
 Files in `cv-evaluation/` (`evaluation.md`/`.json`: all metrics, also operating points, calibration,
 uncertainty and smaller N; `corner_test.md`/`.json`; ROC/PR, calibration and risk-coverage figures):
 
-- `original/`: models of `cv.yaml`, `negaug/`: models of `cv_negaug.yaml`.
+- `original/`: models of `cv.yaml` (including from scratch), `negaug/`: models of `cv_negaug.yaml`.
 - `ablation-diffusion/`, `ablation-resnet50/`: new (`neu`) minus original (`alt`) models.
 
 The re-evaluation of the original models reproduces their archived CV summaries. The archived
@@ -197,8 +252,8 @@ functions; the list of figures with their input and output files is `FIGURES` in
 
 The training curves show the **validation** split evaluated during training (every
 `save_image_epochs` = 25 epochs and in the last epoch); the reported test results are in the
-inference JSONs and CV summaries. Per-fold curves exist only for the fine-tuned CV, the only CV
-whose training log covers all 10 folds (see the notes above).
+inference JSONs and CV summaries. Per-fold curves are drawn only for the original fine-tuned CV; of
+the other logs, only those in `cv_results_negaug/` also cover all 10 folds (see the notes above).
 
 Before `make_figures.py` existed, these figures were made by plot scripts into which the values
 had been copied from the logs by hand. When the scripts were replaced, every copied value was
