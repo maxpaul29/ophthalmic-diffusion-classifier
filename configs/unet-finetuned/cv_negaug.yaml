@@ -14,7 +14,7 @@ description: >
   augmented in the same proportion as the Drusen images. Validation and test images are
   those of cv.yaml.
 
-results: none archived yet
+results: results/fundus-unet/finetuned-model/cv_results_negaug       # N=501: results/cv-evaluation/negaug
 
 output_dir: ${CHECKPOINT_ROOT}/unet-finetuned/cv/10-folds-negaug/fold${FOLD}
 

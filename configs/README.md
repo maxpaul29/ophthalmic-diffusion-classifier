@@ -45,7 +45,8 @@ All three use the same folds (`dataset/splits/drusen-fold{0..9}-*.csv`, see
 the non-Drusen training images augmented in the same proportion (splits
 `drusen-negaug-fold{i}`, same validation and test images; everything else unchanged). Create
 the images once with `python dataset/augment_non_drusen.py --data-path /data`. Checkpoints go
-to `…/cv/10-folds-negaug/`. No results are archived yet.
+to `…/cv/10-folds-negaug/`. Results:
+[results/RESULTS.md](../results/RESULTS.md#augmentation-of-both-classes-corner-test-and-pooled-evaluation).
 
 ### Fixed hold-out split (`dataset/splits/drusen-{train,valid,test}.csv`)
 
@@ -368,7 +369,7 @@ python scripts/check_configs_against_logs.py
 ```
 
 rebuilds, without running anything, the `CONFIG` of every training run whose log is archived
-in `results/` (hold-out runs and every logged CV fold: 24 runs) and compares it parameter by
+in `results/` (hold-out runs and every logged CV fold: 44 runs) and compares it parameter by
 parameter with the configuration printed in that log. It needs only PyYAML and must report
 `0 mismatch(es)`. Only `checkpoint_folder` (a path, see above) is not compared by value, and
 `pretrained_checkpoint` is compared as "set / not set" — the from-scratch logs still recorded a

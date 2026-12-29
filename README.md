@@ -114,6 +114,7 @@ The config contains all parameters of the experiment (shared values come from `c
 | Diffusion classifier, fine-tuned from MOGON pretraining — 10-fold CV (N=51 / N=501) | `unet-finetuned/cv.yaml`, `unet-finetuned/cv_eval_n501.yaml` | `results/fundus-unet/finetuned-model/cv_results/` |
 | Diffusion classifier, from scratch — 10-fold CV (N=51 / N=501) | `unet-scratch/cv.yaml`, `unet-scratch/cv_eval_n501.yaml` | `results/fundus-unet/training-from-scratch/cv_results/` |
 | ResNet50 baseline — 10-fold CV | `baseline-resnet50/cv.yaml` | `results/fundus-classifier/res-net-50/cv_results/` |
+| Both classes augmented: fine-tuned diffusion and ResNet50 — 10-fold CV, corner test | `unet-finetuned/cv_negaug.yaml`, `baseline-resnet50/cv_negaug.yaml`, `evaluation/*.yaml` | `results/cv-evaluation/`, `…/cv_results_negaug/` |
 | Fine-tuned / from-scratch / ResNet50 — hold-out split | `unet-finetuned/holdout.yaml`, `unet-scratch/holdout.yaml`, `baseline-resnet50/holdout.yaml` | `…/hold_out_results/` |
 | Accuracy vs. number of Monte-Carlo evaluations N | `unet-finetuned/holdout_sampling_sweep.yaml` | `results/fundus-unet/finetuned-model/hold_out_results/` |
 | Uncertainty estimation | `unet-finetuned/holdout_uncertainty.yaml` | `…/hold_out_results/uncertainty_results_n501/` |

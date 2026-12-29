@@ -625,6 +625,16 @@ In the original folds, 9 of 10 Drusen training images are augmented (rotation wi
 
 ---
 
+## 3.21 Results with Both Classes Augmented
+
+The trainings and evaluations of Sections 3.19 and 3.20 were run on the clinical PC; results and interpretation are in `results/RESULTS.md`, files in `results/cv-evaluation/` and the `cv_results_negaug/` folders.
+
+* The original models depend on traces of the augmentation (ResNet50: black corners as a sign of Drusen; diffusion: mainly rotated images are called Drusen). Adding only the corners changed 75% (ResNet50) and 45% (diffusion) of the non-Drusen test images from "no Drusen" to "Drusen". With both classes augmented it is 1% and 7%.
+* On the unmodified test images, no difference in accuracy or AUC between original and new models is demonstrated, nor between the new diffusion classifier and the new ResNet50.
+* `scripts/check_configs_against_logs.py` now also checks the 20 new training runs.
+
+---
+
 # 4. Baseline Classifier
 
 A separate discriminative baseline pipeline was implemented to provide a comparison with the diffusion-based classifier.

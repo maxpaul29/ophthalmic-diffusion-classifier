@@ -10,7 +10,7 @@ description: >
   the non-Drusen images are augmented in the same proportion as the Drusen images.
   Validation and test images are those of cv.yaml.
 
-results: none archived yet
+results: results/fundus-classifier/res-net-50/cv_results_negaug
 
 output_dir: ${CHECKPOINT_ROOT}/baseline-resnet50/cv/10-folds-negaug/fold${FOLD}
 

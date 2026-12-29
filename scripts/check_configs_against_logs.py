@@ -36,10 +36,14 @@ LOGS = {
         ("configs/baseline-resnet50/holdout.yaml", "train"),
     "results/fundus-classifier/res-net-50/cv_results/10_fold_cv_training_log.log":
         ("configs/baseline-resnet50/cv.yaml", "train"),
+    "results/fundus-classifier/res-net-50/cv_results_negaug/10_fold_cv_training_log.log":
+        ("configs/baseline-resnet50/cv_negaug.yaml", "train"),
     "results/fundus-unet/finetuned-model/hold_out_results/training_log.log":
         ("configs/unet-finetuned/holdout.yaml", "finetune"),
     "results/fundus-unet/finetuned-model/cv_results/10_fold_cv_training_log.log":
         ("configs/unet-finetuned/cv.yaml", "finetune"),
+    "results/fundus-unet/finetuned-model/cv_results_negaug/10_fold_cv_training_log.log":
+        ("configs/unet-finetuned/cv_negaug.yaml", "finetune"),
     "results/fundus-unet/training-from-scratch/hold_out_results/training_log.log":
         ("configs/unet-scratch/holdout.yaml", "train"),
     "results/fundus-unet/training-from-scratch/cv_results/10_fold_cv_training_log.log":

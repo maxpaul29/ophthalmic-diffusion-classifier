@@ -27,6 +27,8 @@ tree; its log (`scripts/logs/odc_456118.out`), loss plot and sample images are o
 | `fundus-classifier/res-net-50/hold_out_results/inference_result.json` | `baseline-resnet50/holdout.yaml` (`inference`) | `CR/baseline-resnet50/holdout/best_checkpoint_resnet50/inference_result.json` |
 | `fundus-classifier/res-net-50/cv_results/10_fold_cv_training_log.log` | `baseline-resnet50/cv.yaml` | console output |
 | `fundus-classifier/res-net-50/cv_results/10_fold_cv_summary.json` | `baseline-resnet50/cv.yaml` (`aggregate`) | `CR/baseline-resnet50/cv/10-fold-hold-out/cv_summary.json` |
+| `fundus-classifier/res-net-50/cv_results_negaug/10_fold_cv_training_log.log` | `baseline-resnet50/cv_negaug.yaml` | console output |
+| `fundus-classifier/res-net-50/cv_results_negaug/10_fold_cv_summary.json` | `baseline-resnet50/cv_negaug.yaml` (`aggregate`) | `CR/baseline-resnet50/cv/10-folds-negaug/cv_summary.json` |
 | **Diffusion classifier, fine-tuned** | | |
 | `fundus-unet/finetuned-model/hold_out_results/training_log.log`, `training_images/` | `unet-finetuned/holdout.yaml` (`finetune`) | console output, `CR/unet-finetuned/holdout/training_images/` |
 | `fundus-unet/finetuned-model/hold_out_results/inference_n51_log.log` | `unet-finetuned/holdout.yaml` (`inference_n51`) | console output |
@@ -36,12 +38,18 @@ tree; its log (`scripts/logs/odc_456118.out`), loss plot and sample images are o
 | `fundus-unet/finetuned-model/cv_results/10_fold_cv_training_log.log` | `unet-finetuned/cv.yaml` | console output |
 | `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n51.json` | `unet-finetuned/cv.yaml` (`aggregate`) | `CR/unet-finetuned/cv/10-folds-holdout/cv_summary_n51.json` |
 | `fundus-unet/finetuned-model/cv_results/10_fold_cv_summary_n501.json` | `unet-finetuned/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-finetuned/cv/10-folds-holdout/cv_summary_n501.json` |
+| `fundus-unet/finetuned-model/cv_results_negaug/10_fold_cv_training_log.log` | `unet-finetuned/cv_negaug.yaml` | console output |
+| `fundus-unet/finetuned-model/cv_results_negaug/10_fold_cv_summary_n51.json` | `unet-finetuned/cv_negaug.yaml` (`aggregate`) | `CR/unet-finetuned/cv/10-folds-negaug/cv_summary_n51.json` |
 | **Diffusion classifier, from scratch** | | |
 | `fundus-unet/training-from-scratch/hold_out_results/training_log.log`, `training_images/` | `unet-scratch/holdout.yaml` (`train`) | console output, `CR/unet-scratch/holdout/training_images/` |
 | `fundus-unet/training-from-scratch/hold_out_results/inference_n51_log.log` | `unet-scratch/holdout.yaml` (`inference_n51`) | console output |
 | `fundus-unet/training-from-scratch/hold_out_results/results_inference_n501.json` | `unet-scratch/holdout.yaml` (`inference_n501`) | `CR/unet-scratch/holdout/inference_result_n501.json` |
 | `fundus-unet/training-from-scratch/cv_results/10_fold_cv_training_log.log` | `unet-scratch/cv.yaml` | console output |
 | `fundus-unet/training-from-scratch/cv_results/10_fold_cv_summary_n501.json` | `unet-scratch/cv_eval_n501.yaml` (`aggregate`) | `CR/unet-scratch/cv/10-folds-holdout/cv_summary_n501.json` |
+| **Pooled evaluation and corner test** | | |
+| `cv-evaluation/original/` | `evaluation/{unet-finetuned,unet-scratch,baseline-resnet50}.yaml` | tables in `CR/evaluation/<model>/`, analysed with `general-scripts/evaluate_{predictions,corner_test}.py` |
+| `cv-evaluation/negaug/` | `evaluation/{unet-finetuned,baseline-resnet50}-negaug.yaml` | as above |
+| `cv-evaluation/ablation-{diffusion,resnet50}/` | the tables of both | as above |
 
 Plots (`plots/`, `uncertainty_filtering.png`, `difference_colorbar.png`) are made afterwards from
 these files with `python results/make_figures.py`, see [Figures](#figures).
@@ -74,11 +82,73 @@ Recorded here so that the archive can be read correctly. None of these affects a
 
 ---
 
+## Augmentation of both classes: corner test and pooled evaluation
+
+In the original folds only the Drusen training images are augmented, so rotated images with
+black corners occur only in that class. `cv-evaluation/` tests whether the models use this as a
+sign of Drusen, and compares them with models trained on augmented images of both classes
+(`cv_negaug.yaml`, splits `drusen-negaug-fold{i}`). All numbers are pooled over the 222 test images
+of the 10 folds (111 per class, 169 patients), with 95% bootstrap intervals over patients.
+
+**Corner test.** Share of the non-Drusen test images whose predicted class changes from "no Drusen"
+to "Drusen" after the image was modified:
+
+| Model | Training data | Black corners only | Rotated, black corners | Rotated, reflected border |
+|---|---|---|---|---|
+| ResNet50 | original | 74.8% [66.7, 82.5] | 87.4% [81.0, 93.3] | 2.7% [0.0, 6.1] |
+| ResNet50 | both classes augmented | 0.9% [0.0, 2.8] | 0.0% [0.0, 0.0] | 0.0% [0.0, 0.0] |
+| Diffusion | original | 45.0% [35.6, 54.9] | 59.5% [50.0, 68.5] | 64.9% [56.2, 73.4] |
+| Diffusion | both classes augmented | 7.2% [2.8, 12.5] | 8.1% [3.5, 13.5] | 13.5% [7.5, 20.0] |
+
+- Original ResNet50: the black corners act as a sign of Drusen. Decisions change only towards
+  Drusen, and hardly at all when the same rotation has no black corners.
+- Original diffusion classifier: it depends strongly on traces of the augmentation, but not on the
+  corners alone. Corners added to an unrotated image change decisions in both directions
+  (45% of the non-Drusen images to Drusen, 32% of the Drusen images to no Drusen); rotated images
+  are mostly called Drusen, with or without black corners.
+- After training with augmented images of both classes, these effects are small. The validation and
+  test images are not augmented, so this behaviour does not show in the usual test results.
+- A remainder is left: the new diffusion classifier still calls more non-Drusen images Drusen when
+  they are rotated with a reflected border; in training, the borders of rotated images are black.
+
+**Performance on the unmodified test images:**
+
+| Model | Training data | Accuracy | Sensitivity | Specificity | AUC | Errors |
+|---|---|---|---|---|---|---|
+| ResNet50 | original | 0.874 [0.823, 0.922] | 0.775 [0.680, 0.860] | 0.973 [0.939, 1.000] | 0.963 [0.925, 0.988] | 28 |
+| ResNet50 | both classes augmented | 0.896 [0.848, 0.940] | 0.847 [0.760, 0.921] | 0.946 [0.901, 0.983] | 0.974 [0.953, 0.989] | 23 |
+| Diffusion (N=501) | original | 0.892 [0.849, 0.932] | 0.946 [0.899, 0.983] | 0.838 [0.767, 0.908] | 0.958 [0.930, 0.980] | 24 |
+| Diffusion (N=501) | both classes augmented | 0.892 [0.847, 0.934] | 0.901 [0.829, 0.963] | 0.883 [0.820, 0.938] | 0.966 [0.940, 0.986] | 24 |
+
+- New minus original models: accuracy +0.000 [-0.047, +0.047] and AUC +0.008 [-0.010, +0.026] for the
+  diffusion classifier, +0.023 [-0.019, +0.061] and +0.012 [-0.015, +0.048] for ResNet50. No difference
+  is demonstrated, so there is no sign that the original test results were inflated by the corners
+  (the test images are not augmented).
+- New diffusion classifier minus new ResNet50: accuracy -0.005 [-0.054, +0.049], AUC
+  -0.009 [-0.033, +0.013], sensitivity +0.054 [-0.026, +0.140]. No difference is demonstrated. The higher
+  sensitivity of the original diffusion classifier (+0.171 [+0.093, +0.257]) is therefore not
+  confirmed with the new training data.
+- Every model was trained once per fold; the intervals do not include the variation between
+  repeated trainings.
+
+Files in `cv-evaluation/` (`evaluation.md`/`.json`: all metrics, also operating points, calibration,
+uncertainty and smaller N; `corner_test.md`/`.json`; ROC/PR, calibration and risk-coverage figures):
+
+- `original/`: models of `cv.yaml`, `negaug/`: models of `cv_negaug.yaml`.
+- `ablation-diffusion/`, `ablation-resnet50/`: new (`neu`) minus original (`alt`) models.
+
+The re-evaluation of the original models reproduces their archived CV summaries. The archived
+hold-out results, training samples and counterfactual images are from models trained on the original
+data.
+
+---
+
 ## Directory layout
 
 - `fundus-classifier/res-net-50/`: discriminative baseline (ResNet50, ImageNet-pretrained).
   - `hold_out_results/`: `training_log.log`, `inference_result.json`.
   - `cv_results/`: `10_fold_cv_training_log.log`, `10_fold_cv_summary.json`.
+  - `cv_results_negaug/`: the same for the training with both classes augmented (log covers all 10 folds).
 - `fundus-unet/finetuned-model/`: diffusion classifier fine-tuned from the MOGON Phase-1 checkpoint.
   - `hold_out_results/`
     - `training_log.log`: fine-tuning log.
@@ -91,13 +161,16 @@ Recorded here so that the archive can be read correctly. None of these affects a
     - `10_fold_cv_training_log.log`: log of all 10 folds.
     - `10_fold_cv_summary_n51.json`, `10_fold_cv_summary_n501.json`: per-fold metrics and mean ± std for N=51 / N=501.
     - `plots/`: validation accuracy / F1 per fold over training.
+  - `cv_results_negaug/`: training log and N=51 summary of the training with both classes augmented; the N=501 results are in `cv-evaluation/negaug/`.
 - `fundus-unet/training-from-scratch/`: diffusion classifier trained from scratch on the Drusen data.
   - `hold_out_results/`: training log, inference log/result, plots, training images.
   - `cv_results/`: `10_fold_cv_training_log.log`, `10_fold_cv_summary_n501.json`.
+- `cv-evaluation/`: pooled evaluation and corner test, see [above](#augmentation-of-both-classes-corner-test-and-pooled-evaluation).
 
 ## Figures
 
-All figures in `results/` are generated by one script from the archived files next to them;
+All figures in `results/` except those in `cv-evaluation/` (written by `general-scripts/evaluate_predictions.py`)
+are generated by one script from the archived files next to them;
 no plotted value is typed in by hand:
 
 ```bash
